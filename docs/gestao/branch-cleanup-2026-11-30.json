@@ -96,19 +96,19 @@
       "action": "delete-merged"
     },
     {
-      "branch": "codex/task-59-home-profile-access",
+      "branch": "codex/task\u002d59-home-profile-access",
       "sha": "6dea4caaf6061eafd81e4f14554a0267e645413e",
       "pr": 62,
       "action": "delete-merged"
     },
     {
-      "branch": "codex/task-60-contrato-perspectivas",
+      "branch": "codex/task\u002d60-contrato-perspectivas",
       "sha": "cc0652f6e93396e0e277aa336b147d68be7827ca",
       "pr": 63,
       "action": "delete-merged"
     },
     {
-      "branch": "codex/task-61-linguagem-registro-exclusao",
+      "branch": "codex/task\u002d61-linguagem-registro-exclusao",
       "sha": "5751a627f545baa397603b64fb3d9c98aa1e38d2",
       "pr": 64,
       "action": "delete-merged"
