@@ -2,12 +2,12 @@ name: ONB-004 Recovery Session Gate
 on:
   pull_request:
     branches: [main]
-    paths:
-      - 'tests/onb-auth-lab/**'
-      - '.github/workflows/onb-004-recovery.yml'
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: onb-acceptance-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   recovery:
     runs-on: ubuntu-latest

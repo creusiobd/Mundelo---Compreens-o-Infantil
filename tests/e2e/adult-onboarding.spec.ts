@@ -73,3 +73,42 @@ test('demonstração anterior preservada',async({page})=>{
  await page.getByRole('button',{name:'Conhecer a demonstração infantil'}).click();
  await expect(page.getByRole('heading',{name:'O que podemos compreender hoje?'})).toBeVisible();
 });
+
+test('cancelar carregamento impede conclusão tardia e limpa o formulário',async({page})=>{
+ await page.clock.install({time:new Date('2030-01-01T00:00:00Z')});
+ await page.clock.pauseAt(new Date('2030-01-01T00:00:01Z'));
+ await page.goto(route);
+ await page.getByRole('button',{name:'Começar minha jornada'}).click();
+ await page.getByRole('button',{name:'Jornada familiar'}).click();
+ await page.getByText('Experimentar formulário de cadastro',{exact:true}).click();
+ await page.getByRole('button',{name:'Preencher dados fictícios'}).click();
+ await page.getByRole('checkbox').nth(0).check();
+ await page.getByRole('checkbox').nth(1).check();
+ await page.getByRole('button',{name:'Validar cadastro de ensaio'}).click();
+ await expect(page.getByRole('status')).toHaveText('Carregando cenário sintético…');
+ await page.getByRole('button',{name:'Cancelar',exact:true}).click();
+ await page.clock.fastForward(1000);
+ await expect(page.getByRole('heading',{name:'Cada criança, um mundo.'})).toBeFocused();
+ await expect(page.getByRole('heading',{name:'Confirmação de e-mail simulada'})).toHaveCount(0);
+ await page.getByRole('button',{name:'Começar minha jornada'}).click();
+ await page.getByRole('button',{name:'Jornada familiar'}).click();
+ await page.getByText('Experimentar formulário de cadastro',{exact:true}).click();
+ await expect(page.getByLabel('Apelido de ensaio')).toHaveValue('');
+ await expect(page.getByLabel('E-mail de ensaio')).toHaveValue('');
+ await expect(page.getByLabel('Senha de ensaio',{exact:true})).toHaveValue('');
+ await expect(page.getByRole('checkbox').nth(0)).not.toBeChecked();
+ await expect(page.getByRole('checkbox').nth(1)).not.toBeChecked();
+});
+test('falha de confirmação retorna à pendência sem conceder acolhimento',async({page})=>{
+ await page.goto(route);
+ await page.getByRole('button',{name:'Já tenho uma conta de teste'}).click();
+ await page.getByRole('button',{name:'Simular e-mail pendente'}).click();
+ await expect(page.getByRole('heading',{name:'Confirmação de e-mail simulada'})).toBeFocused();
+ await page.getByRole('button',{name:'Simular link expirado'}).click();
+ await expect(page.getByRole('alert')).toContainText('Não foi possível concluir');
+ await expect(page.getByRole('heading',{name:'Seu espaço familiar'})).toHaveCount(0);
+ await page.getByRole('button',{name:'Tentar novamente'}).press('Enter');
+ await expect(page.getByRole('heading',{name:'Confirmação de e-mail simulada'})).toBeFocused();
+ await page.getByRole('button',{name:'Cancelar',exact:true}).press('Enter');
+ await expect(page.getByRole('heading',{name:'Cada criança, um mundo.'})).toBeFocused();
+});
