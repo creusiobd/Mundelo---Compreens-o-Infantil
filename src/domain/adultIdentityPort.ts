@@ -12,10 +12,14 @@ export interface AdultIdentityPort {
 export function localLabAllowed(dev:boolean,pageOrigin:string,apiOrigin:string):boolean {
   return dev && pageOrigin==='http://127.0.0.1:3000' && apiOrigin==='http://127.0.0.1:54321';
 }
-export function callbackCode(raw:string):string|null {
+export const LOCAL_BUILD_CALLBACK='http://127.0.0.1:3000/adult/callback.html';
+const LAB_CALLBACK='http://127.0.0.1:3000/onb-callback';
+export function callbackCode(raw:string,expected:string=LAB_CALLBACK):string|null {
   try {
+    if(expected!==LAB_CALLBACK&&expected!==LOCAL_BUILD_CALLBACK)return null;
     const u=new URL(raw);
-    if(u.origin!=='http://127.0.0.1:3000'||u.pathname!=='/onb-callback'||u.username||u.password||u.hash) return null;
+    const allowed=new URL(expected);
+    if(u.origin!==allowed.origin||u.pathname!==allowed.pathname||u.username||u.password||u.hash) return null;
     if(u.searchParams.getAll('code').length!==1||[...u.searchParams.keys()].some(k=>k!=='code'))return null;
     return u.searchParams.get('code')||null;
   } catch {return null;}

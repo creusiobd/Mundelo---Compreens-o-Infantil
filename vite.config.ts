@@ -1,10 +1,23 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
-import {defineConfig} from 'vite';
+import {defineConfig,loadEnv} from 'vite';
+import {publicClientKey} from './src/domain/adultLocalConfig';
 
-export default defineConfig(({ command }) => {
+export default defineConfig(({ command, mode }) => {
+  if(command==='build'&&mode==='onb-local'){
+    const key=loadEnv(mode,process.cwd(),'VITE_ONB_').VITE_ONB_LAB_PUBLIC_KEY;
+    if(key&&!publicClientKey(key))throw Error('Only public client key material allowed for local adult build');
+  }
   return {
+    build: mode === 'onb-local' ? {
+      outDir: 'dist-onb-local',
+      rolldownOptions: {input: {
+        demo: path.resolve(__dirname, 'index.html'),
+        adult: path.resolve(__dirname, 'adult/index.html'),
+        callback: path.resolve(__dirname, 'adult/callback.html'),
+      }},
+    } : {},
     plugins: [
       react(),
       tailwindcss(),
