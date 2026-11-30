@@ -1,0 +1,441 @@
+{
+  "date": "2026-11-30",
+  "baseline": "7bb5c44f1e1e64d38beb2ce0763eb3705c274667",
+  "active_branch": "feat/onb-004-pkce-continuity",
+  "policy": "Delete only heads equal to the head SHA of a merged PR; keep main, active work, open PRs and unverified differences. Each deletion uses an expected-SHA lease. PRs retain the source history.",
+  "state": "planned",
+  "branches": [
+    {
+      "branch": "audit/pg06-current-code-conformance-v0.1",
+      "sha": "28335ba66ba8cc3d009ceed24f16fe0751880bfe",
+      "pr": 17,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "chore/ci-quality-v1-1",
+      "sha": "b3acc394a3db854bc57d28e65a58ee0984b8e0c1",
+      "pr": 1,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "chore/device-real-01-staging",
+      "sha": "74d65495d9919bf227705a72950b6e59f28169d9",
+      "pr": 3,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "codex/contrato-preservacao-operacoes",
+      "sha": "e0a69750ff5c4c5c314e91438f2170aab3789be0",
+      "pr": 19,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "codex/fix-44-revalidar-exportacao",
+      "sha": "07c865ac78489db3b4500719c697bae8baa5aa0d",
+      "pr": 48,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "codex/gestao-projeto-mundelo",
+      "sha": "1f1916690a847fda258989decfb8806b8ee8abce",
+      "pr": 37,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "codex/gov-002-excecoes-retencao",
+      "sha": "ee0dc26ae189a7979ff18c611516a60ce0e7ddc2",
+      "pr": 39,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "codex/gov-003-verificacao-adicional",
+      "sha": "3f232e33da2d87bfe03e668cc8246e13dc93e745",
+      "pr": 40,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "codex/onb-001-arquitetura-acolhimento",
+      "sha": "676fe6060b5351a353ce805a67e33b9e31ecbae1",
+      "pr": 91,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "codex/onb-002-identity-contract",
+      "sha": "980b2801e8f6481b2c1d2bc915f21a11842f6934",
+      "pr": 92,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "codex/parametros-retencao-categorias",
+      "sha": "02f3a162638a3528f9b830c24399404cb2627da4",
+      "pr": 21,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "codex/pg06-n01-profile-identity",
+      "sha": "64f29a65fb78cc6854a382804347076814501c40",
+      "pr": 66,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "codex/politica-retencao-destinacao",
+      "sha": "911ef919a41b4a01bb03879ffb6077b2d93a189a",
+      "pr": 20,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "codex/qa-001-roteiro-retencao",
+      "sha": "914fcf7371f95280b240130fa2dab6b204403e77",
+      "pr": 42,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "codex/qa-002-execucao-retencao",
+      "sha": "22bbf0475b885d82373aabe883c0490f6c49ec5b",
+      "pr": 47,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "codex/task-59-home-profile-access",
+      "sha": "6dea4caaf6061eafd81e4f14554a0267e645413e",
+      "pr": 62,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "codex/task-60-contrato-perspectivas",
+      "sha": "cc0652f6e93396e0e277aa336b147d68be7827ca",
+      "pr": 63,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "codex/task-61-linguagem-registro-exclusao",
+      "sha": "5751a627f545baa397603b64fb3d9c98aa1e38d2",
+      "pr": 64,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "codex/tec-001-mapa-aderencia",
+      "sha": "ebb7c582a4d61561aacbc24f67d2237dbf4ca202",
+      "pr": 38,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "codex/tec-002-supabase-inventory",
+      "sha": "83a2e88848f8789402496b0ac5ce25ad0432da01",
+      "pr": 67,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "codex/tec-003-autorizacao-versoes-derivados",
+      "sha": "9d78060fc8de39e2d0e2243bb86367609af657f0",
+      "pr": 41,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "docs/device-real-01-talkback-evidence",
+      "sha": "53df8fdefaf8b442ab7842550180d6056b7b0b33",
+      "pr": 4,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "docs/device-real-02-authorization-investigation",
+      "sha": "847e320f764ed991a6fdd12b283814218567ba35",
+      "pr": null,
+      "action": "keep-review"
+    },
+    {
+      "branch": "docs/device-real-02-retest-reported",
+      "sha": "bdd9fe245b4507368f931aec475a04369158b5a8",
+      "pr": 7,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "docs/domain-contract-shared-child-understanding-v0.1",
+      "sha": "e517470d7029cd1d6baac1f6187660041483185a",
+      "pr": 18,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "docs/family-rls-isolation-policy-v0.1",
+      "sha": "e9d91c79eb7d79e1b9fe4ef577e171301dbb9ba9",
+      "pr": null,
+      "action": "keep-review"
+    },
+    {
+      "branch": "docs/manifesto-principios-v1",
+      "sha": "f986d466f227ec0d60f7971d757cb7c7da549786",
+      "pr": 2,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "docs/mundelo-dossie-maturidade-v0-1",
+      "sha": "c8cf3ccc86d871dc047ca6a0544273bbad7d892b",
+      "pr": null,
+      "action": "keep-review"
+    },
+    {
+      "branch": "docs/pendencias-ambiente-experiencia",
+      "sha": "ed9164cd48b97df1cef49ba983007143d9ea90d5",
+      "pr": 50,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "docs/pluralidade-perspectivas-crianca-v0.1",
+      "sha": "3d05ba995d2b617a530f523bece7a556914e1d03",
+      "pr": null,
+      "action": "keep-review"
+    },
+    {
+      "branch": "docs/pm-onb-roadmap-github-project-2026-11",
+      "sha": "c65ef7c2f64111be2dcc546ba209561bc8e37477",
+      "pr": 90,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "docs/professional-collaboration-boundaries-v0.1",
+      "sha": "39fff8d9a1dd980525dfc36cc3528dabdf3c6aee",
+      "pr": 15,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "docs/public-family-onboarding-supabase-v0.1",
+      "sha": "43d4d5b62aa8e82a06643f4d43cc59593ecbb879",
+      "pr": 12,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "docs/supabase-pkce-dev-session-g0",
+      "sha": "8868e32683cea6937d2bc08b46a4ad85e6aa9eb3",
+      "pr": 13,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "feat/mundelo-posicionamento-discovery-gate-v1",
+      "sha": "39ac54fccf0e38aec30f1116fd33726f7b1bba1f",
+      "pr": 9,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "feat/onb-003-adult-onboarding",
+      "sha": "266ea742c5279f034f0d48c480e949a9b097fa10",
+      "pr": 93,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "feat/onb-003-synthetic-forms",
+      "sha": "bb5069e4746919a3da6873253c3795e83588d999",
+      "pr": 94,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "feat/onb-004-email-pkce",
+      "sha": "34af0d5be7305ec793c4bfdf9ce887170fe4b3f8",
+      "pr": 96,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "feat/onb-004-local-auth-rls",
+      "sha": "b1734f8fb57e7078cb55bf95d47fb882fc7abf79",
+      "pr": 95,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "feat/onb-004-pkce-continuity",
+      "sha": "a56a532914952d441ec059ff12b9e66e4928a8b3",
+      "pr": 105,
+      "action": "keep-active"
+    },
+    {
+      "branch": "feat/onb-004-react-sdk-consolidation",
+      "sha": "f5dc1c3576f2f6ed000b5ff262c4c8c0c10fb5ec",
+      "pr": 104,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "feat/onb-004-react-sdk-lab",
+      "sha": "df4153f15d758a8b16b051de3ebf87edea9a5430",
+      "pr": 103,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "feat/onb-004-recovery",
+      "sha": "0639e280c9921ffa8eb720d6f02a5f0c53ab1f93",
+      "pr": 97,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "feat/onb-004-sdk-adapter",
+      "sha": "a1fcc18f0ab50bb83c40a94b0c4766b40c60787b",
+      "pr": 102,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "feat/onb-004-sdk-adopt",
+      "sha": "733ee4a11423fecbb124a51476ce8ce818f16e61",
+      "pr": 101,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "feat/onb-004-sdk-bootstrap",
+      "sha": "1701342b6d320a0e4300f741fba33e1ea73c4a21",
+      "pr": 100,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "feat/onb-004-sdk-interface",
+      "sha": "0c42cda2233d2d048753090968923364193881dc",
+      "pr": 99,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "feat/onb-004-session-lifecycle",
+      "sha": "4d0f105a5a79aeda864bd9a11ff0300e9d798c4a",
+      "pr": 98,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "feat/pg06-n02-domain-commands",
+      "sha": "fef6b60e6cdffba9df5b7103e751dccf986b8b0e",
+      "pr": 69,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "feat/pg06-n02-perspectivas-sinteticas",
+      "sha": "99d6425665677c47a855f2132f6898387910df1d",
+      "pr": 68,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "feat/pg06-n03-journal-perspectives-ui",
+      "sha": "417b84d50aff6f5ff6d6f0dcf05fa6b163118be3",
+      "pr": 70,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "feat/pg06-n04-persistent-auth-contract",
+      "sha": "94295b952b491085c71b1fb23659a4fde069b66c",
+      "pr": 71,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "feat/pg06-n05-postgres-rls-lab",
+      "sha": "4bfc474814a8d8b9ec950f7aee350dcf973559b1",
+      "pr": 72,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "feat/pg06-n06-supabase-local-auth-rls",
+      "sha": "6ef0d881d120b704ee1708f729cf2368edae60c1",
+      "pr": 73,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "feat/pg06-n07-governance-lineage-recovery",
+      "sha": "9f77bebdb19b73efb9e79b75c49db10de4770d8a",
+      "pr": null,
+      "action": "keep-review"
+    },
+    {
+      "branch": "feat/pg06-n08-clean-transitive-lineage",
+      "sha": "ec2d1437d0aeb65bbacbd129c1c423e0cbda0046",
+      "pr": 76,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "feat/pg06-n08-transitive-lineage-export",
+      "sha": "9f77bebdb19b73efb9e79b75c49db10de4770d8a",
+      "pr": null,
+      "action": "keep-review"
+    },
+    {
+      "branch": "feat/pg06-n09-derivative-reassessment",
+      "sha": "2fb3ea6bcf6193d7436ea9c5b9c5c4844df9c267",
+      "pr": 77,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "feat/pg06-n10-persistent-derivative-events",
+      "sha": "ee0c27e4fcb9daa11e664c03898d949533f78b7f",
+      "pr": 78,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "feat/pg06-n11-explicit-revalidation-checkpoint",
+      "sha": "5b0310f8668afd80f68124ed7a28476415d1529f",
+      "pr": 79,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "feat/pg06-n12-human-review-decisions",
+      "sha": "2ac563b2c1374d8bb16ce9aa8998e63e042e5881",
+      "pr": 80,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "feat/pg06-n13-human-review-ui-synthetic",
+      "sha": "165b7901ae5cc1aa538da4c7b2555cfc26888259",
+      "pr": 81,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "feat/pg06-n14-transacted-review-ui-adapter",
+      "sha": "7d7d4e6918532251149e7667809d65fdd8d468c1",
+      "pr": 82,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "fix/device-real-02-unauthorized-observation",
+      "sha": "3b960ef24e5dd1b2a6c8ef39a403967f255e3f38",
+      "pr": 6,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "fix/qa-privacy-pending",
+      "sha": "26e6005ccf77873a511851bb4ae59c8687c20dd2",
+      "pr": 49,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "fix/51-descriptive-counts",
+      "sha": "c09547e65ee56fab4f016647f86b7915320e0513",
+      "pr": 55,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "fix/52-no-invented-observations",
+      "sha": "646b1402676e2edaea6f3ce91ef1e4a6fe356fdf",
+      "pr": 56,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "fix/53-profile-access-and-commands",
+      "sha": "a723dcc1c24ef0057f06aad3c8abf315b296ea61",
+      "pr": 57,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "fix/54-observation-attribution",
+      "sha": "19963ba3e24a2208b8d3eb5351e1dc6ebfde3460",
+      "pr": 58,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "main",
+      "sha": "7bb5c44f1e1e64d38beb2ce0763eb3705c274667",
+      "pr": null,
+      "action": "keep-active"
+    },
+    {
+      "branch": "security/exposure-audit-guardrails-v1",
+      "sha": "4f0c6dd331b3e9083fce109d59b9d9341b9281f4",
+      "pr": 10,
+      "action": "delete-merged"
+    },
+    {
+      "branch": "security/sec-exposure-01-closure-hardening",
+      "sha": "1c3b34ab90db2c99db63501b806b50b1a385b355",
+      "pr": 11,
+      "action": "delete-merged"
+    }
+  ]
+}

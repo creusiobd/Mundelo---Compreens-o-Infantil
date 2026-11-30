@@ -1,5 +1,7 @@
 # Documento de Continuidade — MUNDELO (Execução Controlada v1.1: Gates UX-REAL-01B + UX-REAL-02)
 
+> **Direção vigente — 30/11/2026:** priorizar uma jornada adulta E2E homologável, com uma única branch de trabalho reutilizada e limpeza de referências incorporadas. Fila, critérios e limites em [homologacao-e2e](onboarding/homologacao-e2e.md). Fotografias históricas abaixo não substituem o estado atual de issues/CI. Dados infantis reais continuam bloqueados; #86/#87/#88 aguardam seus aceites.
+
 **Data:** 12 de Novembro de 2026  
 **Papéis:** Principal Software Engineer, Accessibility Engineer, QA Automation Architect & Product UX Auditor  
 **Versão Atual:** Execução Controlada v1.1 (Gates UX-REAL-01B + UX-REAL-02) sobre UI/UX Redesign Home v1.0 e Baseline Foundation v0.4A.1  

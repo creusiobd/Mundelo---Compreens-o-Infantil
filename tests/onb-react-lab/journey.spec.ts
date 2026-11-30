@@ -43,7 +43,7 @@ async function mailCallback(request:APIRequestContext,email:string,type:string){
 
  if(!callback)throw Error('Synthetic callback unavailable');return callback;
 }
-test('professional, recovery, reload cancellation and expiry',async({page,request})=>{
+test('professional, recovery across reload and expiry',async({page,request})=>{
  await page.goto('/tests/onb-react-lab/index.html');
  await page.getByLabel('Identidade').selectOption('adulto-p@example.invalid');
  await page.getByRole('button',{name:'Cadastrar',exact:true}).click();
@@ -54,10 +54,12 @@ test('professional, recovery, reload cancellation and expiry',async({page,reques
  await page.getByRole('button',{name:'Recuperar senha'}).click();
  await expect(page.getByRole('status')).toHaveText('Recuperação pendente');
  await page.reload();await expect(page.getByRole('status')).toHaveText('Recuperação pendente');
+ expect(await page.evaluate(()=>[localStorage.length,sessionStorage.length])).toEqual([0,1]);
  const recovery=await mailCallback(request,'adulto-p@example.invalid','recovery');
  await page.getByLabel('URL de retorno').fill(recovery);
  await page.getByRole('button',{name:'Confirmar retorno'}).click();
  await expect(page.getByRole('status')).toHaveText('Redefinir senha');
+ expect(await page.evaluate(()=>[localStorage.length,sessionStorage.length])).toEqual([0,0]);
  await expect(page.getByRole('button',{name:'Continuar'})).toHaveCount(0);
  await page.getByRole('button',{name:'Redefinir senha sintética'}).click();
  await expect(page.getByRole('status')).toHaveText('Identidade sintética');

@@ -2,18 +2,14 @@ name: ONB-004 React SDK Lab
 on:
   pull_request:
     branches: [main]
-    paths:
-      - 'tests/onb-react-lab/**'
-      - 'playwright.onb-lab.config.ts'
-      - 'src/infrastructure/supabaseAdultIdentityAdapter.ts'
-      - 'src/infrastructure/pkceLabStorage.ts'
-      - 'src/domain/adultIdentityPort.ts'
-      - 'tests/onb-auth-lab/session-schema.sql'
-      - '.github/workflows/onb-004-react-sdk-lab.yml'
-      - 'package-lock.json'
+  push:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: adult-e2e-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   recovery:
     runs-on: ubuntu-latest
@@ -25,6 +21,8 @@ jobs:
           node-version: '22'
       - name: Install locked SDK
         run: npm ci --include=dev --no-audit --no-fund
+      - name: Verify PKCE storage against locked SDK
+        run: node --import tsx --test tests/pkceLabStorage.test.ts
       - uses: supabase/setup-cli@v1
         with:
           version: 2.81.3
