@@ -19,7 +19,7 @@ A prova é UI sintética, separada de autenticação real. Leitor de tela humano
 | Cadastro, confirmação e login | Local Adult Auth RLS: auth.mjs; Email Confirmation PKCE: email-pkce.mjs; React SDK Lab: journey.spec.ts |
 | Recuperação e restrição de sessão | Recovery Session Gate: recovery.mjs; SDK Adapter Gate: sdk-adapter.ts; React SDK Lab: recuperação através de reload e limpeza de storage |
 | Expiração/revogação | Session Lifecycle Gate: session.mjs, JWT expirado real, inatividade/prazo absoluto, revogação de aplicação/provedor e negação pós-revogação com o mesmo JWT |
-| Retry idempotente e isolamento A/B | auth.mjs: bootstrap concorrente retorna mesmo espaço; B/profissional negados; CRUD REST direto negado; espaço A continua íntegro |
+| Retry idempotente e isolamento A/B | auth.mjs: bootstrap concorrente retorna mesmo espaço; A/B negados nos dois sentidos, profissional negado; CRUD REST direto negado nos dois sentidos; espaços A e B continuam íntegros |
 | Nenhuma autoridade por papel ou dado infantil | metadata admin não habilita acesso; profissional não recebe espaço/concessão; schemas ONB só adultos e espaço vazio |
 | Evidência vinculada ao mesmo SHA | Cinco gates antes filtrados por paths passam a executar em toda PR para main; gate React e geral já acompanham a frente |
 O CI será registrado nas issues com SHA, run e resultados; não reutilizar sucesso antigo como se tivesse executado no commit novo.
