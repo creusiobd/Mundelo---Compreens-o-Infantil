@@ -7,7 +7,8 @@ type RecordValue=PendingFlow&{verifier:string};
 const validEmail=(s:unknown):s is string=>typeof s==='string'&&/^adulto-[abp]@example\.invalid$/.test(s);
 function validVerifier(s:unknown):s is string{
  if(typeof s!=='string')return false;
- try{const v=JSON.parse(s);return typeof v==='string'&&/^[A-Za-z0-9._~-]{43,128}(\/PASSWORD_RECOVERY)?$/.test(v);}catch{return false;}
+ // auth-js shipped with the locked SDK uses the lowercase /recovery marker.
+ try{const v=JSON.parse(s);return typeof v==='string'&&/^[A-Za-z0-9._~-]{43,128}(\/recovery)?$/.test(v);}catch{return false;}
 }
 export class PkceLabStorage{
  private memory=new Map<string,string>();
@@ -19,7 +20,7 @@ export class PkceLabStorage{
    const r=JSON.parse(raw);
    if(!['CONFIRM_PENDING','RECOVERY_PENDING'].includes(r.mode)||!validEmail(r.email)||!Number.isSafeInteger(r.expires)||r.expires<=Date.now()||r.expires>Date.now()+TTL||!validVerifier(r.verifier)){this.clear();return null;}
    const v=JSON.parse(r.verifier);
-   if(v.endsWith('/PASSWORD_RECOVERY')!==(r.mode==='RECOVERY_PENDING')){this.clear();return null;}
+   if(v.endsWith('/recovery')!==(r.mode==='RECOVERY_PENDING')){this.clear();return null;}
    return r;
   }catch{this.clear();return null;}
  }
