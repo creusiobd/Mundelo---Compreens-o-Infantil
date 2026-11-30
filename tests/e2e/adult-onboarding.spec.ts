@@ -75,8 +75,6 @@ test('demonstração anterior preservada',async({page})=>{
 });
 
 test('cancelar carregamento impede conclusão tardia e limpa o formulário',async({page})=>{
- await page.clock.install({time:new Date('2030-01-01T00:00:00Z')});
- await page.clock.pauseAt(new Date('2030-01-01T00:00:01Z'));
  await page.goto(route);
  await page.getByRole('button',{name:'Começar minha jornada'}).click();
  await page.getByRole('button',{name:'Jornada familiar'}).click();
@@ -84,6 +82,9 @@ test('cancelar carregamento impede conclusão tardia e limpa o formulário',asyn
  await page.getByRole('button',{name:'Preencher dados fictícios'}).click();
  await page.getByRole('checkbox').nth(0).check();
  await page.getByRole('checkbox').nth(1).check();
+ // Freeze only after Vite/React have mounted and the form is ready.
+ await page.clock.install({time:new Date('2030-01-01T00:00:00Z')});
+ await page.clock.pauseAt(new Date('2030-01-01T00:00:01Z'));
  await page.getByRole('button',{name:'Validar cadastro de ensaio'}).click();
  await expect(page.getByRole('status')).toHaveText('Carregando cenário sintético…');
  await page.getByRole('button',{name:'Cancelar',exact:true}).click();
