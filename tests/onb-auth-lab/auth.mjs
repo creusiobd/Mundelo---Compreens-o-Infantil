@@ -36,6 +36,7 @@ ok(z.status===200&&z.data?.space_id!==x.data.space_id,'B independent space');
 const pr=await rpc('bootstrap',{p_alias:'Adulto Teste P',p_journey:'PRO_INFO'},p.token);
 ok(pr.status===200&&pr.data?.space_id===null,'professional preference grants no space');
 ok(denied(await rpc('read_space',{p_space:x.data.space_id},b.token)),'B cannot read A space');
+ok(denied(await rpc('read_space',{p_space:z.data.space_id},a.token)),'A cannot read B space');
 ok(denied(await rpc('read_space',{p_space:x.data.space_id},p.token)),'professional cannot read A space');
 const own=await rpc('read_space',{p_space:x.data.space_id},a.token);
 ok(own.status===200&&own.data?.empty===true,'A reads own empty space');
@@ -44,6 +45,12 @@ for(const method of ['GET','PATCH','DELETE','POST']){
  const body=method==='GET'||method==='DELETE'?undefined:{creator_subject_id:b.id};
  ok(denied(await req('/rest/v1/onb_lab_spaces?id=eq.'+x.data.space_id,body,b.token,method)),'direct table '+method+' denied');
 }
+for(const method of ['GET','PATCH','DELETE','POST']){
+ const body=method==='GET'||method==='DELETE'?undefined:{creator_subject_id:a.id};
+ ok(denied(await req('/rest/v1/onb_lab_spaces?id=eq.'+z.data.space_id,body,a.token,method)),'A direct table '+method+' on B denied');
+}
+const intactB=await rpc('read_space',{p_space:z.data.space_id},b.token);
+ok(intactB.status===200&&intactB.data?.empty===true,'B remains readable after A denied mutations');
 ok((await rpc('read_space',{p_space:x.data.space_id},a.token)).data?.empty===true,'A remains readable after denied mutations');
 const out=await req('/auth/v1/logout?scope=local',undefined,a.token);
 ok(out.status>=200&&out.status<300,'provider logout');

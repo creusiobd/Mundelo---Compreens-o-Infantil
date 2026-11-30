@@ -2,14 +2,12 @@ name: ONB-004 SDK Adapter Gate
 on:
   pull_request:
     branches: [main]
-    paths:
-      - 'tests/onb-auth-lab/**'
-      - 'src/infrastructure/supabaseAdultIdentityAdapter.ts'
-      - '.github/workflows/onb-004-sdk-adapter.yml'
-      - 'package-lock.json'
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: onb-acceptance-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   recovery:
     runs-on: ubuntu-latest

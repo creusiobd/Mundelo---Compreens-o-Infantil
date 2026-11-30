@@ -2,12 +2,12 @@ name: ONB-004 Session Lifecycle Gate
 on:
   pull_request:
     branches: [main]
-    paths:
-      - 'tests/onb-auth-lab/**'
-      - '.github/workflows/onb-004-session-lifecycle.yml'
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: onb-acceptance-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   local-auth:
     runs-on: ubuntu-latest
