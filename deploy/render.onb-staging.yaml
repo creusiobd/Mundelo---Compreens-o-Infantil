@@ -1,0 +1,31 @@
+services:
+  - type: web
+    runtime: static
+    name: mundelo-onb-homologacao
+    repo: https://github.com/creusiobd/Mundelo---Compreens-o-Infantil
+    branch: main
+    autoDeployTrigger: 'off'
+    buildCommand: npm ci --include=dev --no-audit --no-fund && npm run build:onb-staging
+    staticPublishPath: dist-onb-staging
+    envVars:
+      - key: NODE_VERSION
+        value: 22.23.5
+      - key: VITE_ONB_STAGING_PUBLIC_KEY
+        sync: false
+    headers:
+      - path: /*
+        name: Referrer-Policy
+        value: no-referrer
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /adult/*
+        name: Cache-Control
+        value: no-store
+    routes:
+      - type: redirect
+        source: /
+        destination: /adult/index.html

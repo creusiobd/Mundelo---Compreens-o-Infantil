@@ -2,6 +2,10 @@
 
 Checkpoint: 30/11/2026. Issues #86, #87 e #88; épico #83. Este documento orienta o próximo incremento e sucede fotografias antigas de planejamento somente quanto à fila de execução. Sprints históricas e gates de dados reais permanecem preservados.
 
+## Estado após PR #108
+
+PR #108 aprovada e incorporada em `ae04d5e5baccd02d785615daa87638746f706ab0`, com nove gates SUCCESS no head `67fc2190911f72cfb475a45ed75e969fb22c7c71`. Creusio autorizou criar site e caixa de testes em 01/12. A próxima entrega prepara o perfil HTTPS, migração fechada por padrão e implantação Render/Mailtrap Sandbox. [Roteiro de ativação](https-staging-v1.md). Execução externa e protocolo humano não são presumidos pelo CI.
+
 ## Estado após PR #107
 
 #86/#87 aprovadas e encerradas; PR #107 incorporada em `bb9500026925bc17d9799b5035260d2724b2cdf9`, head testado `dc01e793f237c86e1d84c5f7aa45e468c8b768f3`, sete gates SUCCESS. A frente #88 prepara build local servido e callback automático. Protocolo e limites: [build-local-homologacao-v1.md](build-local-homologacao-v1.md). Não declarar HTTPS ou avaliação humana a partir desses gates.

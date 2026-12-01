@@ -24,6 +24,7 @@ export function callbackCode(raw:string,expected:string=LAB_CALLBACK):string|nul
     return u.searchParams.get('code')||null;
   } catch {return null;}
 }
+export const localCredentialsAllowed=(email:string,password:string)=>/^adulto-[abp]@example\.invalid$/.test(email)&&['exemplo-sintetico-123','exemplo-sintetico-456'].includes(password);
 export type AdultState = {kind:'SIGNED_OUT'|'BUSY'|'ACCEPTANCE'|'BLOCKED'|'UNCERTAIN'} | {kind:'FAMILY'|'PRO_INFO';space:Space};
 // Single-flight controller. No new login while an earlier provider mutation is in flight.
 // Invalidated operations cannot publish stale state. Provider revocation remains authoritative.
@@ -31,11 +32,11 @@ export class AdultSessionController {
   private epoch=0;
   private busy=false;
   private state:AdultState={kind:'SIGNED_OUT'};
-  constructor(private readonly port:AdultIdentityPort,private readonly publish:(s:AdultState)=>void){}
+  constructor(private readonly port:AdultIdentityPort,private readonly publish:(s:AdultState)=>void,private readonly credentialsAllowed=localCredentialsAllowed){}
   private set(s:AdultState){this.state=s;this.publish(s);}
   async login(email:string,password:string){
     if(this.busy||this.state.kind!=='SIGNED_OUT')return;
-    if(!/^adulto-[abp]@example\.invalid$/.test(email)||!['exemplo-sintetico-123','exemplo-sintetico-456'].includes(password)){this.set({kind:'BLOCKED'});return;}
+    if(!this.credentialsAllowed(email,password)){this.set({kind:'BLOCKED'});return;}
     this.busy=true;const e=++this.epoch;this.set({kind:'BUSY'});
     try{await this.port.login(email,password);if(e===this.epoch)this.set({kind:'ACCEPTANCE'});}
     catch{if(e===this.epoch)this.set({kind:'UNCERTAIN'});}

@@ -1,5 +1,6 @@
-// Disposable adult identity: DEV lab or explicitly compiled loopback-only build.
+// Synthetic adult identity: local lab/build or explicitly configured HTTPS staging.
 import {PkceLabStorage,SDK_KEY,type PendingFlow} from './pkceLabStorage';
+import {stagingSettings,stagingAllowed,stagingPassword,stagingCallbackCode,type StagingSettings} from '../domain/adultStagingConfig';
 import {localBuiltAllowed,publicClientKey} from '../domain/adultLocalConfig';
 import {createClient, type SupabaseClient} from '@supabase/supabase-js';
 import {callbackCode,localLabAllowed,LOCAL_BUILD_CALLBACK,type AdultIdentityPort,type Journey,type Space} from '../domain/adultIdentityPort';
@@ -8,11 +9,14 @@ const unavailable=()=>new Error('Identidade de ensaio indisponível');
 const fixtureEmail=(email:string)=>/^adulto-[abp]@example\.invalid$/.test(email);
 const fixturePassword=(password:string)=>['exemplo-sintetico-123','exemplo-sintetico-456'].includes(password);
 const uuid=(id:unknown):id is string=>typeof id==='string'&&/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id);
-export async function localFetch(input:RequestInfo|URL,init?:RequestInit):Promise<Response>{
- const url=new URL(input instanceof Request?input.url:String(input));
- if(url.origin!==API||url.username||url.password||!(/^\/(?:auth|rest)\/v1(?:\/|$)/.test(url.pathname)))throw unavailable();
- return fetch(input,{...init,redirect:'error',credentials:'omit'});
+export function scopedIdentityFetch(apiOrigin:string){
+ return async(input:RequestInfo|URL,init?:RequestInit):Promise<Response>=>{
+  const url=new URL(input instanceof Request?input.url:String(input));
+  if(url.origin!==apiOrigin||url.username||url.password||!(/^\/(?:auth|rest)\/v1(?:\/|$)/.test(url.pathname))||/^\/auth\/v1\/admin(?:\/|$)/.test(url.pathname))throw unavailable();
+  return fetch(input,{...init,redirect:'error',credentials:'omit'});
+ };
 }
+export const localFetch=scopedIdentityFetch(API);
 type Phase='OUT'|'CONFIRM_PENDING'|'RECOVERY_PENDING'|'RECOVERY_ONLY'|'PASSWORD'|'UNCERTAIN';
 export class SupabaseAdultIdentityAdapter implements AdultIdentityPort {
  private readonly client:SupabaseClient;
@@ -22,14 +26,20 @@ export class SupabaseAdultIdentityAdapter implements AdultIdentityPort {
  private readonly continuity:PkceLabStorage|null;
  private pendingEmail:string|null=null;
  private readonly callback:string;
- constructor(config:{dev:boolean;pageOrigin:string;apiOrigin:string;publicKey:string;continuity?:boolean;localBuild?:boolean}){
+ private readonly api:string;
+ private readonly staging:StagingSettings|null;
+ constructor(config:{dev:boolean;pageOrigin:string;apiOrigin:string;publicKey:string;continuity?:boolean;localBuild?:boolean;staging?:StagingSettings}){
+  this.staging=config.staging?stagingSettings(config.staging,config.publicKey):null;
+  const staged=!!this.staging&&stagingAllowed(this.staging,import.meta.env?.MODE??'',import.meta.env?.PROD===true,config.pageOrigin)&&config.apiOrigin===this.staging.apiOrigin;
+  if(this.staging&&!staged)throw unavailable();
   const built=config.localBuild===true&&localBuiltAllowed(import.meta.env?.MODE??'',import.meta.env?.PROD===true,config.pageOrigin,config.apiOrigin);
-  if(!localLabAllowed(config.dev||built,config.pageOrigin,config.apiOrigin)||!publicClientKey(config.publicKey))throw unavailable();
-  if(typeof window!=='undefined'&&(window.location.origin!==config.pageOrigin||(!import.meta.env.DEV&&!built)))throw unavailable();
-  this.callback=built?LOCAL_BUILD_CALLBACK:CALLBACK;
+  if((!staged&&!localLabAllowed(config.dev||built,config.pageOrigin,config.apiOrigin))||!publicClientKey(config.publicKey))throw unavailable();
+  if(typeof window!=='undefined'&&(window.location.origin!==config.pageOrigin||(!import.meta.env.DEV&&!built&&!staged)))throw unavailable();
+  this.api=this.staging?.apiOrigin??API;
+  this.callback=this.staging?.callbackUrl??(built?LOCAL_BUILD_CALLBACK:CALLBACK);
   this.continuity=config.continuity&&typeof window!=='undefined'?new PkceLabStorage(window.sessionStorage):null;
   const pending=this.continuity?.pending();if(pending){this.phase=pending.mode;this.pendingEmail=pending.email;}
-  this.client=createClient(API,config.publicKey,{auth:{persistSession:!!this.continuity,autoRefreshToken:false,detectSessionInUrl:false,flowType:'pkce',...(this.continuity?{storageKey:SDK_KEY,storage:this.continuity}:{})},global:{fetch:localFetch}});
+  this.client=createClient(this.api,config.publicKey,{auth:{persistSession:!!this.continuity,autoRefreshToken:false,detectSessionInUrl:false,flowType:'pkce',...(this.continuity?{storageKey:SDK_KEY,storage:this.continuity}:{})},global:{fetch:scopedIdentityFetch(this.api)}});
  }
  private async run<T>(action:()=>Promise<T>):Promise<T>{
   if(this.busy)throw unavailable();
@@ -40,7 +50,7 @@ export class SupabaseAdultIdentityAdapter implements AdultIdentityPort {
  private require(p:Phase){if(this.phase!==p)throw unavailable();}
  sessionDeadline():number|null{return this.phase==='PASSWORD'?this.expires:null;}
  private protected(){this.require('PASSWORD');if(Date.now()>=this.expires)throw unavailable();}
- private credentials(email:string,password:string){if(!fixtureEmail(email)||!fixturePassword(password))throw unavailable();}
+ private credentials(email:string,password:string){if(!fixtureEmail(email)||!(this.staging?stagingPassword(password):fixturePassword(password)))throw unavailable();}
  async signup(email:string,password:string){return this.run(async()=>{
   this.require('OUT');this.credentials(email,password);this.phase='UNCERTAIN';
   this.pendingEmail=email;this.continuity?.begin('CONFIRM_PENDING',email);
@@ -57,7 +67,7 @@ export class SupabaseAdultIdentityAdapter implements AdultIdentityPort {
  async completeCallback(raw:string){return this.run(async()=>{
   const pending=this.phase;
   if(pending!=='CONFIRM_PENDING'&&pending!=='RECOVERY_PENDING')throw unavailable();
-  const code=callbackCode(raw,this.callback);if(!code)throw unavailable();
+  const code=this.staging?stagingCallbackCode(raw,this.staging):callbackCode(raw,this.callback);if(!code)throw unavailable();
   this.phase='UNCERTAIN';
   if(this.continuity&&!this.continuity.pending())throw unavailable();
   let result:Awaited<ReturnType<typeof this.client.auth.exchangeCodeForSession>>;
@@ -71,7 +81,7 @@ export class SupabaseAdultIdentityAdapter implements AdultIdentityPort {
   if(out.error)throw unavailable();this.phase='OUT';
  });}
  async resetPassword(password:string){return this.run(async()=>{
-  this.require('RECOVERY_ONLY');if(!fixturePassword(password))throw unavailable();
+  this.require('RECOVERY_ONLY');if(!(this.staging?stagingPassword(password):fixturePassword(password)))throw unavailable();
   this.phase='UNCERTAIN';
   const {error}=await this.client.auth.updateUser({password});
   if(error)throw unavailable();
