@@ -93,8 +93,8 @@ jobs:
         id: advisors
         run: |
           set -euo pipefail
-          supabase db advisors --local --type security --level warn --fail-on error -o json > "$RUNNER_TEMP/onb-staging-advisors.json"
-          node scripts/summarize-onb-advisors.mjs "$RUNNER_TEMP/onb-staging-advisors.json"
+          supabase db advisors --local --type security --level warn --fail-on error -o json > "$RUNNER_TEMP/onb-staging-advisors.json" 2> "$RUNNER_TEMP/onb-staging-advisors.stderr"
+          node scripts/summarize-onb-advisors.mjs "$RUNNER_TEMP/onb-staging-advisors.json" "$RUNNER_TEMP/onb-staging-advisors.stderr"
       - name: Test real Auth hook and staging RPC isolation
         id: backend
         run: node tests/onb-staging/backend.mjs "$RUNNER_TEMP/onb-staging-env"
