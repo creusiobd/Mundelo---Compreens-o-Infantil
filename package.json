@@ -12,7 +12,9 @@
     "test": "tsx --test tests/*.test.ts",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
-    "test:a11y": "playwright test tests/e2e/home-accessibility.spec.ts tests/e2e/home-assistive-readiness.spec.ts tests/e2e/internal-accessibility.spec.ts"
+    "test:a11y": "playwright test tests/e2e/home-accessibility.spec.ts tests/e2e/home-assistive-readiness.spec.ts tests/e2e/internal-accessibility.spec.ts",
+    "build:onb-local": "vite build --mode onb-local",
+    "test:onb-built": "playwright test --config=playwright.onb-built.config.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

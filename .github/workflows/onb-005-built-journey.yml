@@ -1,0 +1,129 @@
+name: ONB-005 Built Journey Gate
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: adult-built-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  recovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install locked SDK
+        run: npm ci --include=dev --no-audit --no-fund
+      - name: Verify PKCE storage against locked SDK
+        run: node --import tsx --test tests/pkceLabStorage.test.ts
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.81.3
+      - name: Configure disposable Auth and local mail
+        run: |
+          set -euo pipefail
+          supabase init --yes
+          python - <<'PY'
+          import os,pathlib,re,socket,tomllib
+          p=pathlib.Path('supabase/config.toml')
+          s=p.read_text()
+          def change(section,key,value):
+              global s
+              pattern=r'(?ms)(^\['+re.escape(section)+r'\]\n)(.*?)(?=^\[|\Z)'
+              m=re.search(pattern,s)
+              assert m, section
+              body,n=re.subn(r'(?m)^'+re.escape(key)+r'\s*=.*$',key+' = '+value,m[2])
+              assert n==1,key
+              s=s[:m.start(2)]+body+s[m.end(2):]
+          # Keep Auth/Mailpit endpoints fixed; allocate only the SQL fixture port.
+          # Never stop unrelated containers or services to reclaim ports.
+          project_id='onb-built-'+os.environ['GITHUB_RUN_ID']+'-'+os.environ['GITHUB_RUN_ATTEMPT']
+          s,n=re.subn(r'(?m)^project_id\s*=.*$', 'project_id = "'+project_id+'"',s)
+          assert n==1,'project_id'
+          with socket.socket(socket.AF_INET,socket.SOCK_STREAM) as probe:
+              probe.bind(('0.0.0.0',0))
+              db_port=probe.getsockname()[1]
+          assert db_port>=1024 and db_port not in (54321,54322,54324)
+          change('db','port',str(db_port))
+          with open(os.environ['GITHUB_ENV'],'a') as env:
+              env.write(f'ONB_BUILT_DB_PORT={db_port}\n')
+          print(f'Isolated built journey database port: {db_port}')
+          change('auth','site_url','"http://127.0.0.1:3000/adult/index.html"')
+          change('auth','additional_redirect_urls','["http://127.0.0.1:3000/adult/callback.html"]')
+          change('auth.email','enable_confirmations','true')
+          config=tomllib.loads(s)
+          assert config['project_id']==project_id and config['db']['port']==db_port
+          assert config['auth']['email']['enable_confirmations'] is True
+          assert config['auth']['additional_redirect_urls']==['http://127.0.0.1:3000/adult/callback.html']
+          p.write_text(s)
+          PY
+          supabase start -x studio,imgproxy,realtime,storage-api,edge-runtime,logflare,vector,postgres-meta,supavisor
+          umask 077
+          supabase status -o env > "$RUNNER_TEMP/onb-built-env"
+      - name: Install SQL client
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
+      - name: Apply adult-only local fixture
+        run: |
+          set -euo pipefail
+          set -a
+          source "$RUNNER_TEMP/onb-built-env"
+          set +a
+          [[ "${ONB_BUILT_DB_PORT:-}" =~ ^[0-9]+$ ]] || exit 1
+          [[ "$DB_URL" =~ ^postgresql://[^@]+@127\.0\.0\.1:${ONB_BUILT_DB_PORT}/postgres$ ]] || exit 1
+          psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f tests/onb-auth-lab/session-schema.sql >/dev/null
+      - name: Install Chromium
+        run: npx --no-install playwright install --with-deps chromium
+      - name: Compile and audit isolated artifacts
+        id: build
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/onb-built-env"
+          export VITE_ONB_LAB_PUBLIC_KEY="${ANON_KEY:-${PUBLISHABLE_KEY:-}}"
+          test -n "$VITE_ONB_LAB_PUBLIC_KEY"
+          if VITE_ONB_LAB_PUBLIC_KEY=sb_secret_synthetic npm run build:onb-local > "$RUNNER_TEMP/onb-denied-build" 2>&1; then
+            echo "Privileged build configuration was not denied"; exit 1
+          fi
+          grep -Fq "Only public client key material allowed" "$RUNNER_TEMP/onb-denied-build"
+          rm -f "$RUNNER_TEMP/onb-denied-build"
+          npm run build
+          SERVICE_ROLE_KEY="${SERVICE_ROLE_KEY:-}" node scripts/verify-onb-build.mjs default
+          npm run build:onb-local
+          SERVICE_ROLE_KEY="${SERVICE_ROLE_KEY:-}" node scripts/verify-onb-build.mjs local
+      - name: Browser journey against compiled assets only
+        id: positive
+        run: npm run test:onb-built
+      - name: Missing configuration stays disabled
+        id: missing
+        run: |
+          set -euo pipefail
+          VITE_ONB_LAB_PUBLIC_KEY= npm run build:onb-local
+          ONB_EXPECT_DISABLED=1 npm run test:onb-built
+      - name: Record delimited acceptance results
+        if: always()
+        env:
+          ONB_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          ONB_BUILD_OUTCOME: ${{ steps.build.outcome }}
+          ONB_POSITIVE_OUTCOME: ${{ steps.positive.outcome }}
+          ONB_MISSING_OUTCOME: ${{ steps.missing.outcome }}
+        run: node scripts/report-onb-built.mjs
+      - name: Upload sanitized acceptance summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: onb-built-summary
+          path: artifacts/onb-built-summary.json
+          if-no-files-found: error
+      - name: Destroy local sandbox
+        if: always()
+        run: |
+          if [[ -f supabase/config.toml ]] && grep -Fxq "project_id = \"onb-built-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\"" supabase/config.toml; then
+            supabase stop --no-backup
+          fi
+          rm -f "$RUNNER_TEMP/onb-built-env"

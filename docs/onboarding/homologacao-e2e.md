@@ -2,6 +2,10 @@
 
 Checkpoint: 30/11/2026. Issues #86, #87 e #88; épico #83. Este documento orienta o próximo incremento e sucede fotografias antigas de planejamento somente quanto à fila de execução. Sprints históricas e gates de dados reais permanecem preservados.
 
+## Estado após PR #107
+
+#86/#87 aprovadas e encerradas; PR #107 incorporada em `bb9500026925bc17d9799b5035260d2724b2cdf9`, head testado `dc01e793f237c86e1d84c5f7aa45e468c8b768f3`, sete gates SUCCESS. A frente #88 prepara build local servido e callback automático. Protocolo e limites: [build-local-homologacao-v1.md](build-local-homologacao-v1.md). Não declarar HTTPS ou avaliação humana a partir desses gates.
+
 ## Resultado esperado
 
 Uma pessoa testadora completa cadastro adulto, confirmação, login, aceites, chegada ao espaço familiar vazio ou informação profissional, recuperação e encerramento. Identidade autenticada não concede acesso infantil nem valida credencial profissional. Primeiro aceite usa identidades sintéticas e ambiente isolado; hospedagem HTTPS é etapa posterior à integração publicável.
@@ -16,7 +20,7 @@ Uma pessoa testadora completa cadastro adulto, confirmação, login, aceites, ch
 | 4 | Preparar Supabase isolado e Render Static Site | Migrations/RLS revisadas, redirects exatos, envio de e-mail e acesso de testadores definidos |
 | 5 | Executar #88 na URL HTTPS | Relatório por cenário, acessibilidade humana, erros, isolamento e decisão delimitada |
 
-O adaptador atual continua restrito ao laboratório local. Publicar o build atual não publica Auth real. A passagem a HTTPS exige revisar essa fronteira, não remover sua restrição incidentalmente. Render/Supabase hospedados não foram alterados por este checkpoint.
+O adaptador admite o laboratório DEV e o build de produção explicitamente compilado no modo onb-local, ambos com origens loopback exatas. O build comum não inclui a entrada autenticada. A passagem a HTTPS exige revisar essa fronteira, não remover sua restrição incidentalmente. Render/Supabase hospedados não foram alterados por este checkpoint.
 
 ## Gates verificáveis
 
@@ -35,9 +39,9 @@ O teste de navegador passa a conferir também a remoção do registro transitór
 
 ## Higiene de branches
 
-- Uma branch de trabalho para esta entrega: `feat/onb-004-pkce-continuity`, reutilizada e conciliada com main, sem force-push.
+- Uma branch ativa para a #88: `codex/onb-88-homologacao`. As branches incorporadas das #106/#107 ficam elegíveis a encerramento após revalidar seus heads; sem branches de backup.
 - Manter uma única PR ativa para a frente de onboarding; a PR #5 de investigação assistiva é preservada enquanto houver evidência pendente.
-- Limpeza de referências antigas somente com prova de incorporação e SHA atual idêntico ao head da PR incorporada. Deleção com lease por SHA; qualquer mudança concorrente exige nova análise.
+- Limpeza de referências antigas somente com prova de incorporação e SHA atual idêntico ao head da PR incorporada. Preferir deleção com lease por SHA quando a ferramenta permitir. Na interface, revalidar o head imediatamente antes e registrar ausência de garantia atômica; mudança concorrente exige nova análise.
 - Inventário de recuperação: [branch-cleanup-2026-11-30.json](../gestao/branch-cleanup-2026-11-30.json). Nome, SHA e PR permitem recuperar referências; não criar branches de backup para cada branch removida.
 - Seis referências sem prova suficiente permanecem para revisão, inclusive a da PR aberta. Não descartar commits posteriores a PRs já incorporadas.
 - Após incorporação desta entrega, encerrar a branch de trabalho conforme a mesma regra. Próximo incremento tem uma única branch ativa; sem branch por pequeno ajuste de teste.
