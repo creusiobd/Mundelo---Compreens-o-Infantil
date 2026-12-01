@@ -1,0 +1,141 @@
+name: ONB-005 Staging Readiness
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: onb-staging-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  readiness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install locked SDK
+        run: npm ci --include=dev --no-audit --no-fund
+      - name: Verify PKCE storage against locked SDK
+        run: node --import tsx --test tests/pkceLabStorage.test.ts
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.81.3
+      - name: Configure disposable Auth and local mail
+        run: |
+          set -euo pipefail
+          supabase init --yes
+          python - <<'PY'
+          import os,pathlib,re,socket,tomllib
+          p=pathlib.Path('supabase/config.toml')
+          s=p.read_text()
+          def change(section,key,value):
+              global s
+              pattern=r'(?ms)(^\['+re.escape(section)+r'\]\n)(.*?)(?=^\[|\Z)'
+              m=re.search(pattern,s)
+              assert m, section
+              body,n=re.subn(r'(?m)^'+re.escape(key)+r'\s*=.*$',key+' = '+value,m[2])
+              assert n==1,key
+              s=s[:m.start(2)]+body+s[m.end(2):]
+          # Keep Auth/Mailpit endpoints fixed; allocate only the SQL fixture port.
+          # Never stop unrelated containers or services to reclaim ports.
+          project_id='onb-staging-'+os.environ['GITHUB_RUN_ID']+'-'+os.environ['GITHUB_RUN_ATTEMPT']
+          s,n=re.subn(r'(?m)^project_id\s*=.*$', 'project_id = "'+project_id+'"',s)
+          assert n==1,'project_id'
+          with socket.socket(socket.AF_INET,socket.SOCK_STREAM) as probe:
+              probe.bind(('0.0.0.0',0))
+              db_port=probe.getsockname()[1]
+          assert db_port>=1024 and db_port not in (54321,54322,54324)
+          change('db','port',str(db_port))
+          with open(os.environ['GITHUB_ENV'],'a') as env:
+              env.write(f'ONB_STAGING_DB_PORT={db_port}\n')
+          print(f'Isolated staging fixture database port: {db_port}')
+          change('auth','site_url','"http://127.0.0.1:3000"')
+          change('auth','additional_redirect_urls','["http://127.0.0.1:3000/adult/callback.html"]')
+          change('auth.email','enable_confirmations','true')
+          change('auth','minimum_password_length','16')
+          section='auth.hook.before_user_created'
+          if re.search(r'(?m)^\['+re.escape(section)+r'\]$',s):
+              change(section,'enabled','true')
+              change(section,'uri','"pg-functions://postgres/onb_lab/before_user_created"')
+          else:
+              s+='\n[auth.hook.before_user_created]\nenabled = true\nuri = "pg-functions://postgres/onb_lab/before_user_created"\n'
+          config=tomllib.loads(s)
+          assert config['project_id']==project_id and config['db']['port']==db_port
+          assert config['auth']['email']['enable_confirmations'] is True
+          assert config['auth']['additional_redirect_urls']==['http://127.0.0.1:3000/adult/callback.html']
+          assert config['auth']['hook']['before_user_created']['enabled'] is True
+          assert config['auth']['minimum_password_length']==16
+          p.write_text(s)
+          PY
+          supabase start -x studio,imgproxy,realtime,storage-api,edge-runtime,logflare,vector,postgres-meta,supavisor
+          umask 077
+          supabase status -o env > "$RUNNER_TEMP/onb-staging-env"
+      - name: Install SQL client
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
+      - name: Apply adult-only local fixture
+        run: |
+          set -euo pipefail
+          set -a
+          source "$RUNNER_TEMP/onb-staging-env"
+          set +a
+          [[ "${ONB_STAGING_DB_PORT:-}" =~ ^[0-9]+$ ]] || exit 1
+          [[ "$DB_URL" =~ ^postgresql://[^@]+@127\.0\.0\.1:${ONB_STAGING_DB_PORT}/postgres$ ]] || exit 1
+          psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f deploy/staging/supabase/migrations/20261201103525_onb_staging_synthetic_gate.sql >/dev/null
+      - name: Install Chromium
+        run: npx --no-install playwright install --with-deps chromium
+      - name: Run pinned local security advisors
+        id: advisors
+        run: |
+          set -euo pipefail
+          supabase db advisors --local --type security --level warn --fail-on error -o json > "$RUNNER_TEMP/onb-staging-advisors.json"
+          node scripts/summarize-onb-advisors.mjs "$RUNNER_TEMP/onb-staging-advisors.json"
+      - name: Test real Auth hook and staging RPC isolation
+        id: backend
+        run: node tests/onb-staging/backend.mjs "$RUNNER_TEMP/onb-staging-env"
+      - name: Compile and inspect HTTPS configuration without contacting hosted services
+        id: build
+        env:
+          VITE_ONB_STAGING_PUBLIC_KEY: sb_publishable_fixture
+          VITE_ONB_STAGING_ORIGIN: https://mundelo-fixture.onrender.com
+          ONB_BUILD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          if VITE_ONB_STAGING_ORIGIN=http://mundelo-fixture.onrender.com npm run build:onb-staging > "$RUNNER_TEMP/onb-stage-denied" 2>&1; then exit 1; fi
+          grep -Fq "Configuração HTTPS sintética incompleta ou inválida" "$RUNNER_TEMP/onb-stage-denied"
+          if VITE_ONB_STAGING_PUBLIC_KEY=sb_secret_fixture npm run build:onb-staging > "$RUNNER_TEMP/onb-stage-denied" 2>&1; then exit 1; fi
+          grep -Fq "Configuração HTTPS sintética incompleta ou inválida" "$RUNNER_TEMP/onb-stage-denied"
+          rm -f "$RUNNER_TEMP/onb-stage-denied"
+          npm run build:onb-staging
+          node scripts/verify-onb-staging-build.mjs
+      - name: Validate virtual HTTPS frontend (not a live TLS test)
+        id: virtual
+        run: npx --no-install playwright test --config=playwright.onb-staging.config.ts
+      - name: Record readiness limits
+        if: always()
+        env:
+          ONB_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          ONB_STAGING_ADVISORS: ${{ steps.advisors.outcome }}
+          ONB_STAGING_BACKEND: ${{ steps.backend.outcome }}
+          ONB_STAGING_BUILD: ${{ steps.build.outcome }}
+          ONB_STAGING_VIRTUAL: ${{ steps.virtual.outcome }}
+        run: node scripts/report-onb-staging.mjs
+      - name: Upload sanitized readiness report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: onb-staging-readiness
+          path: artifacts/onb-staging-readiness.json
+          if-no-files-found: error
+      - name: Destroy local sandbox
+        if: always()
+        run: |
+          if [[ -f supabase/config.toml ]] && grep -Fxq "project_id = \"onb-staging-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\"" supabase/config.toml; then
+            supabase stop --no-backup
+          fi
+          rm -f "$RUNNER_TEMP/onb-staging-env"

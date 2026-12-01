@@ -11,3 +11,5 @@ playwright-report/
 test-results/
 
 dist-onb-local/
+dist-onb-staging/
+supabase/.temp/

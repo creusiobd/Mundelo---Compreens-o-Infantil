@@ -1,0 +1,19 @@
+{
+  "scope": "ONB-005-SYNTHETIC-STAGING",
+  "owner": "Creusio Kizua",
+  "projectRef": "qopxjinlcravchuignuk",
+  "renderSiteId": null,
+  "httpsOrigin": null,
+  "mailtrapSandboxId": null,
+  "approvedSha": null,
+  "migrationApplied": false,
+  "authHookRegistered": false,
+  "smtpSandboxVerified": false,
+  "confirmationRequiredVerified": false,
+  "allowlistEnabled": false,
+  "liveTLSProbe": "NOT_EXECUTED",
+  "liveE2E": "NOT_EXECUTED",
+  "humanScreenReader": "NOT_EXECUTED",
+  "realChildData": "NO_GO",
+  "recordKind": "TEMPLATE_ONLY"
+}
