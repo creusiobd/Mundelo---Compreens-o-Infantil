@@ -2,25 +2,26 @@ import {test,expect,type APIRequestContext} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 test('adult lab: real signup, callback, login, acceptance, family and logout',async({page,request})=>{
  await page.goto('/tests/onb-react-lab/index.html');
- await expect(page.getByRole('heading',{name:'MUNDELO | Laboratório adulto'})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Entre no MUNDELO'})).toBeVisible();
  expect((await new AxeBuilder({page}).analyze()).violations).toEqual([]);
- await page.getByRole('button',{name:'Cadastrar',exact:true}).click();
+ await page.getByRole('button',{name:'Criar conta',exact:true}).click();
+ await page.getByRole('button',{name:'Criar conta',exact:true}).click();
  await expect(page.getByRole('status')).toHaveText('Confirmação pendente');
  const callback=await mailCallback(request,'adulto-a@example.invalid','signup');
  expect(Boolean(callback)).toBe(true);
  await page.getByLabel('URL de retorno').fill(callback);
  await page.getByRole('button',{name:'Confirmar retorno'}).click();
- await expect(page.getByRole('status')).toHaveText('Identidade sintética');
+ await expect(page.getByRole('status')).toHaveText('Entre no MUNDELO');
  await page.getByRole('button',{name:'Entrar',exact:true}).click();
  await expect(page.getByRole('status')).toHaveText('Aceites necessários');
  await expect(page.getByRole('button',{name:'Continuar'})).toBeDisabled();
  await page.getByLabel('Aceito os termos de ensaio').check();await page.getByLabel('Aceito a privacidade de ensaio').check();
  await page.getByRole('button',{name:'Continuar'}).click();
- await expect(page.getByRole('heading',{name:'Espaço familiar vazio'})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Seu espaço de cuidado'})).toBeVisible();
  expect((await new AxeBuilder({page}).analyze()).violations).toEqual([]);
  expect(await page.evaluate(()=>[localStorage.length,sessionStorage.length])).toEqual([0,0]);
  await page.getByRole('button',{name:'Encerrar sessão'}).click();
- await expect(page.getByRole('status')).toHaveText('Identidade sintética');
+ await expect(page.getByRole('status')).toHaveText('Entre no MUNDELO');
 });
 
 async function mailCallback(request:APIRequestContext,email:string,type:string){
@@ -45,13 +46,15 @@ async function mailCallback(request:APIRequestContext,email:string,type:string){
 }
 test('professional, recovery across reload and expiry',async({page,request})=>{
  await page.goto('/tests/onb-react-lab/index.html');
- await page.getByLabel('Identidade').selectOption('adulto-p@example.invalid');
- await page.getByRole('button',{name:'Cadastrar',exact:true}).click();
+ await page.getByLabel('Conta de teste').selectOption('adulto-p@example.invalid');
+ await page.getByRole('button',{name:'Criar conta',exact:true}).click();
+ await page.getByRole('button',{name:'Criar conta',exact:true}).click();
  await expect(page.getByRole('status')).toHaveText('Confirmação pendente');
  await page.getByLabel('URL de retorno').fill(await mailCallback(request,'adulto-p@example.invalid','signup'));
  await page.getByRole('button',{name:'Confirmar retorno'}).click();
- await expect(page.getByRole('status')).toHaveText('Identidade sintética');
- await page.getByRole('button',{name:'Recuperar senha'}).click();
+ await expect(page.getByRole('status')).toHaveText('Entre no MUNDELO');
+ await page.getByRole('button',{name:'Esqueci minha senha'}).click();
+ await page.getByRole('button',{name:'Enviar link de recuperação'}).click();
  await expect(page.getByRole('status')).toHaveText('Recuperação pendente');
  await page.reload();await expect(page.getByRole('status')).toHaveText('Recuperação pendente');
  expect(await page.evaluate(()=>[localStorage.length,sessionStorage.length])).toEqual([0,1]);
@@ -61,8 +64,8 @@ test('professional, recovery across reload and expiry',async({page,request})=>{
  await expect(page.getByRole('status')).toHaveText('Redefinir senha');
  expect(await page.evaluate(()=>[localStorage.length,sessionStorage.length])).toEqual([0,0]);
  await expect(page.getByRole('button',{name:'Continuar'})).toHaveCount(0);
- await page.getByRole('button',{name:'Redefinir senha sintética'}).click();
- await expect(page.getByRole('status')).toHaveText('Identidade sintética');
+ await page.getByRole('button',{name:'Salvar nova senha'}).click();
+ await expect(page.getByRole('status')).toHaveText('Entre no MUNDELO');
  await page.getByRole('button',{name:'Entrar',exact:true}).click();
  await expect(page.getByRole('status')).toHaveText('Aceites necessários');
  await page.getByLabel('Aceito os termos de ensaio').check();await page.getByLabel('Aceito a privacidade de ensaio').check();
@@ -75,19 +78,20 @@ test('professional, recovery across reload and expiry',async({page,request})=>{
  await expect(page.getByRole('alert')).toBeVisible();
  await expect(page.getByRole('heading',{name:'Informações profissionais'})).toHaveCount(0);
  await page.reload();
- await expect(page.getByRole('status')).toHaveText('Identidade sintética');
+ await expect(page.getByRole('status')).toHaveText('Entre no MUNDELO');
 });
 test('same-tab reload resumes confirmation, never session',async({page,request})=>{
  await page.goto('/tests/onb-react-lab/index.html');
- await page.getByLabel('Identidade').selectOption('adulto-b@example.invalid');
- await page.getByRole('button',{name:'Cadastrar',exact:true}).click();
+ await page.getByLabel('Conta de teste').selectOption('adulto-b@example.invalid');
+ await page.getByRole('button',{name:'Criar conta',exact:true}).click();
+ await page.getByRole('button',{name:'Criar conta',exact:true}).click();
  await expect(page.getByRole('status')).toHaveText('Confirmação pendente');
  await page.reload();
  await expect(page.getByRole('status')).toHaveText('Confirmação pendente');
  expect(await page.evaluate(()=>[localStorage.length,sessionStorage.length])).toEqual([0,1]);
  await page.getByLabel('URL de retorno').fill(await mailCallback(request,'adulto-b@example.invalid','signup'));
  await page.getByRole('button',{name:'Confirmar retorno'}).click();
- await expect(page.getByRole('status')).toHaveText('Identidade sintética');
+ await expect(page.getByRole('status')).toHaveText('Entre no MUNDELO');
  expect(await page.evaluate(()=>[localStorage.length,sessionStorage.length])).toEqual([0,0]);
  await expect(page.getByRole('button',{name:'Continuar'})).toHaveCount(0);
 });

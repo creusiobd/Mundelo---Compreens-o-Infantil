@@ -1,4 +1,5 @@
 // ONB-004.5: provider boundary, no runtime SDK dependency in this increment.
+import {identityFailureCode,type IdentityFailureCode} from './adultIdentityFailure';
 export type Journey = 'FAMILY' | 'PRO_INFO';
 export type Space = {journey:Journey;space_id:string|null};
 export interface AdultIdentityPort {
@@ -25,7 +26,7 @@ export function callbackCode(raw:string,expected:string=LAB_CALLBACK):string|nul
   } catch {return null;}
 }
 export const localCredentialsAllowed=(email:string,password:string)=>/^adulto-[abp]@example\.invalid$/.test(email)&&['exemplo-sintetico-123','exemplo-sintetico-456'].includes(password);
-export type AdultState = {kind:'SIGNED_OUT'|'BUSY'|'ACCEPTANCE'|'BLOCKED'|'UNCERTAIN'} | {kind:'FAMILY'|'PRO_INFO';space:Space};
+export type AdultState = {kind:'SIGNED_OUT'|'BUSY'|'ACCEPTANCE'|'BLOCKED'|'UNCERTAIN';failure?:IdentityFailureCode} | {kind:'FAMILY'|'PRO_INFO';space:Space};
 // Single-flight controller. No new login while an earlier provider mutation is in flight.
 // Invalidated operations cannot publish stale state. Provider revocation remains authoritative.
 export class AdultSessionController {
@@ -36,10 +37,10 @@ export class AdultSessionController {
   private set(s:AdultState){this.state=s;this.publish(s);}
   async login(email:string,password:string){
     if(this.busy||this.state.kind!=='SIGNED_OUT')return;
-    if(!this.credentialsAllowed(email,password)){this.set({kind:'BLOCKED'});return;}
+    if(!this.credentialsAllowed(email,password)){this.set({kind:'BLOCKED',failure:'INVALID_INPUT'});return;}
     this.busy=true;const e=++this.epoch;this.set({kind:'BUSY'});
     try{await this.port.login(email,password);if(e===this.epoch)this.set({kind:'ACCEPTANCE'});}
-    catch{if(e===this.epoch)this.set({kind:'UNCERTAIN'});}
+    catch(error){if(e===this.epoch)this.set({kind:'UNCERTAIN',failure:identityFailureCode(error)});}
     finally{this.busy=false;}
   }
   async enter(alias:string,journey:Journey,terms:boolean,privacy:boolean){
@@ -52,7 +53,7 @@ export class AdultSessionController {
       if(space.journey!==journey|| (journey==='FAMILY'?!space.space_id:space.space_id!==null))throw Error('Unexpected scope');
       if(journey==='FAMILY')await this.port.readSpace(space.space_id!);
       if(e===this.epoch)this.set({kind:journey,space});
-    }catch{if(e===this.epoch)this.set({kind:'UNCERTAIN'});}
+    }catch(error){if(e===this.epoch)this.set({kind:'UNCERTAIN',failure:identityFailureCode(error)});}
     finally{this.busy=false;}
   }
   async logout(){

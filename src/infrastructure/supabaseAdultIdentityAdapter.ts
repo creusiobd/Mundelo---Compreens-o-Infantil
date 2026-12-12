@@ -1,5 +1,6 @@
 // Synthetic adult identity: local lab/build or explicitly configured HTTPS staging.
 import {PkceLabStorage,SDK_KEY,type PendingFlow} from './pkceLabStorage';
+import {IdentityFailure,identityFailureCode} from '../domain/adultIdentityFailure';
 import {stagingSettings,stagingAllowed,stagingPassword,stagingCallbackCode,type StagingSettings} from '../domain/adultStagingConfig';
 import {localBuiltAllowed,publicClientKey} from '../domain/adultLocalConfig';
 import {createClient, type SupabaseClient} from '@supabase/supabase-js';
@@ -25,6 +26,7 @@ export class SupabaseAdultIdentityAdapter implements AdultIdentityPort {
  private expires=0;
  private readonly continuity:PkceLabStorage|null;
  private pendingEmail:string|null=null;
+ private sessionContext:'NONE'|'PASSWORD'|'RECOVERY'='NONE';
  private readonly callback:string;
  private readonly api:string;
  private readonly staging:StagingSettings|null;
@@ -44,54 +46,63 @@ export class SupabaseAdultIdentityAdapter implements AdultIdentityPort {
  private async run<T>(action:()=>Promise<T>):Promise<T>{
   if(this.busy)throw unavailable();
   this.busy=true;
-  try{return await action();}catch{throw unavailable();}finally{this.busy=false;}
+  try{return await action();}catch(error){throw new IdentityFailure(identityFailureCode(error));}finally{this.busy=false;}
+ }
+ authenticatedContext(){return this.sessionContext;}
+ cancelPending(){
+  if(this.busy||this.sessionContext!=='NONE')throw unavailable();
+  this.continuity?.clear();this.pendingEmail=null;this.phase='OUT';
  }
  pendingFlow():PendingFlow|null{return this.continuity?.pending()??null;}
  private require(p:Phase){if(this.phase!==p)throw unavailable();}
  sessionDeadline():number|null{return this.phase==='PASSWORD'?this.expires:null;}
- private protected(){this.require('PASSWORD');if(Date.now()>=this.expires)throw unavailable();}
- private credentials(email:string,password:string){if(!fixtureEmail(email)||!(this.staging?stagingPassword(password):fixturePassword(password)))throw unavailable();}
+ private protected(){this.require('PASSWORD');if(Date.now()>=this.expires)throw new IdentityFailure('SESSION_EXPIRED');}
+ private credentials(email:string,password:string){if(!fixtureEmail(email)||!(this.staging?stagingPassword(password):fixturePassword(password)))throw new IdentityFailure('INVALID_INPUT');}
  async signup(email:string,password:string){return this.run(async()=>{
   this.require('OUT');this.credentials(email,password);this.phase='UNCERTAIN';
   this.pendingEmail=email;this.continuity?.begin('CONFIRM_PENDING',email);
   const {data,error}=await this.client.auth.signUp({email,password,options:{emailRedirectTo:this.callback}});
-  if(error||data.session){this.continuity?.clear();throw unavailable();}
+  if(data.session)this.sessionContext='PASSWORD';
+  if(error||data.session){this.continuity?.clear();throw error??unavailable();}
   this.phase='CONFIRM_PENDING';
  });}
  async requestRecovery(email:string){return this.run(async()=>{
   this.require('OUT');if(!fixtureEmail(email))throw unavailable();this.phase='UNCERTAIN';
   this.pendingEmail=email;this.continuity?.begin('RECOVERY_PENDING',email);
   const {error}=await this.client.auth.resetPasswordForEmail(email,{redirectTo:this.callback});
-  if(error){this.continuity?.clear();throw unavailable();}this.phase='RECOVERY_PENDING';
+  if(error){this.continuity?.clear();throw error;}this.phase='RECOVERY_PENDING';
  });}
  async completeCallback(raw:string){return this.run(async()=>{
   const pending=this.phase;
-  if(pending!=='CONFIRM_PENDING'&&pending!=='RECOVERY_PENDING')throw unavailable();
-  const code=this.staging?stagingCallbackCode(raw,this.staging):callbackCode(raw,this.callback);if(!code)throw unavailable();
+  if(pending!=='CONFIRM_PENDING'&&pending!=='RECOVERY_PENDING')throw new IdentityFailure('INVALID_LINK');
+  const code=this.staging?stagingCallbackCode(raw,this.staging):callbackCode(raw,this.callback);if(!code)throw new IdentityFailure('INVALID_LINK');
   this.phase='UNCERTAIN';
-  if(this.continuity&&!this.continuity.pending())throw unavailable();
+  if(this.continuity&&!this.continuity.pending())throw new IdentityFailure('LINK_EXPIRED');
   let result:Awaited<ReturnType<typeof this.client.auth.exchangeCodeForSession>>;
   try{result=await this.client.auth.exchangeCodeForSession(code);}finally{this.continuity?.clear();}
   const {data,error}=result;
-  if(error||!data.session||data.user?.email!==this.pendingEmail){if(data.session)await this.client.auth.signOut({scope:'local'});throw unavailable();}
+  if(data.session)this.sessionContext=pending==='RECOVERY_PENDING'?'RECOVERY':'PASSWORD';
+  if(error||!data.session||data.user?.email!==this.pendingEmail){if(data.session){const out=await this.client.auth.signOut({scope:'local'});if(!out.error)this.sessionContext='NONE';}throw error??new IdentityFailure('INVALID_LINK');}
   this.pendingEmail=null;
   if(pending==='RECOVERY_PENDING'){this.phase='RECOVERY_ONLY';return;}
   // Confirmation is not password authentication; require a fresh login.
   const out=await this.client.auth.signOut({scope:'local'});
-  if(out.error)throw unavailable();this.phase='OUT';
+  if(out.error)throw out.error;this.sessionContext='NONE';this.phase='OUT';
  });}
  async resetPassword(password:string){return this.run(async()=>{
   this.require('RECOVERY_ONLY');if(!(this.staging?stagingPassword(password):fixturePassword(password)))throw unavailable();
   this.phase='UNCERTAIN';
   const {error}=await this.client.auth.updateUser({password});
-  if(error)throw unavailable();
+  if(error)throw error;
   const out=await this.client.auth.signOut({scope:'global'});
-  if(out.error)throw unavailable();this.phase='OUT';
+  if(out.error)throw out.error;this.sessionContext='NONE';this.phase='OUT';
  });}
  async login(email:string,password:string){return this.run(async()=>{
   this.require('OUT');this.credentials(email,password);this.phase='UNCERTAIN';
   const {data,error}=await this.client.auth.signInWithPassword({email,password});
-  if(error||!data.session||!data.user.email_confirmed_at||!data.session.expires_at)throw unavailable();
+  if(data.session)this.sessionContext='PASSWORD';
+  if(error)throw error;
+  if(!data.session||!data.user.email_confirmed_at||!data.session.expires_at)throw unavailable();
   this.expires=data.session.expires_at*1000;this.phase='PASSWORD';
  });}
  async accept(){return this.run(async()=>{
@@ -117,6 +128,6 @@ export class SupabaseAdultIdentityAdapter implements AdultIdentityPort {
  async signOut(){return this.run(async()=>{
   this.phase='UNCERTAIN';this.expires=0;this.continuity?.clear();this.pendingEmail=null;
   const {error}=await this.client.auth.signOut({scope:'local'});
-  if(error)throw unavailable();this.phase='OUT';
+  if(error)throw error;this.sessionContext='NONE';this.phase='OUT';
  });}
 }
