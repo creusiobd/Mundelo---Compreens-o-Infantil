@@ -189,7 +189,7 @@ export function AdultIdentityJourney({localBuild = false, staging}: {localBuild?
       <h1 id="adult-title" ref={heading} tabIndex={-1}>{title}</h1>
       {stage === 'entry' && <p className="adult-description">{intent === 'login' ? 'Um espaço de cuidado começa com uma boa-vinda.' : intent === 'signup' ? 'Vamos começar com calma, uma etapa de cada vez.' : 'Solicite um link para criar uma nova senha.'}</p>}
       <p role="status" className="adult-sr-only" aria-live="polite">{status}</p>
-      {success && <p className="adult-success">{success}</p>}
+      {success && <p className="adult-success" aria-live="polite">{success}</p>}
       {notice && <div className="adult-notice" role="alert" ref={alert} tabIndex={-1}><strong>{notice.title}</strong><p>{notice.detail}</p></div>}
 
       {stage === 'entry' && <form onSubmit={submit} noValidate aria-busy={busy}>

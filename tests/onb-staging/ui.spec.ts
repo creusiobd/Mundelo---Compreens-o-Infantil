@@ -20,7 +20,7 @@ async function virtual(page: Page, options: {host?: string; auth?: (route: Route
   });
   return {unexpected, calls};
 }
-const reply = (route: Route, status: number, code?: string) => route.fulfill({status, contentType: 'application/json', body: JSON.stringify(code ? {code, msg: 'Provider detail withheld by UI'} : {})});
+const reply = (route: Route, status: number, code?: string) => route.fulfill({status, contentType: 'application/json', headers: {'X-Supabase-Api-Version': '2024-01-01'}, body: JSON.stringify(code ? {code, msg: 'Provider detail withheld by UI'} : {})});
 async function openSignup(page: Page) {
   await page.getByRole('button', {name: 'Criar conta', exact: true}).click();
   await expect(page.getByRole('heading', {name: 'Crie sua conta', exact: true})).toBeFocused();
@@ -168,6 +168,8 @@ for (const width of [320, 768, 1440]) {
     const observed = await virtual(page);
     await page.setViewportSize({width, height: 900});
     await page.goto(origin + '/adult/index.html');
+    await expect(page.getByRole('heading', {name: 'Entre no MUNDELO'})).toBeFocused();
+    await expect(page.getByLabel('Conta de teste')).toBeEnabled();
     await page.keyboard.press('Tab'); await expect(page.getByLabel('Conta de teste')).toBeFocused();
     for (const mode of ['login', 'signup', 'recovery']) {
       if (mode === 'signup') await openSignup(page);
