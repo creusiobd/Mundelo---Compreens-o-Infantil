@@ -207,7 +207,7 @@ async function enterCare(page:Page, professional:boolean, care:(action:string,pa
  const observed=await virtual(page,{auth:async route=>{
   const request=route.request(),pathname=new URL(request.url()).pathname,body=request.postDataJSON();
   let result:unknown;
-  if(pathname==='/auth/v1/token')result={access_token:'synthetic-access-fixture',refresh_token:'synthetic-refresh-fixture',token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,user:{id:careSubject,email,email_confirmed_at:new Date().toISOString(),app_metadata:{provider:'email'},user_metadata:{}}};
+  if(pathname==='/auth/v1/token')result={access_token:'fixture-token',refresh_token:'fixture-refresh',token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,user:{id:careSubject,email,email_confirmed_at:new Date().toISOString(),app_metadata:{provider:'email'},user_metadata:{}}};
   else if(pathname.endsWith('/onb_lab_accept'))result=true;
   else if(pathname.endsWith('/onb_lab_bootstrap'))result={journey:professional?'PRO_INFO':'FAMILY',space_id:professional?null:careChild};
   else if(pathname.endsWith('/onb_lab_read_space'))result={space_id:careChild,empty:true};

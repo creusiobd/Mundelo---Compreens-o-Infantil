@@ -3,7 +3,7 @@ import {SupabaseAdultIdentityAdapter} from '../infrastructure/supabaseAdultIdent
 import {stagingPassword, type StagingSettings} from '../domain/adultStagingConfig';
 import {AdultSessionController, localCredentialsAllowed, type AdultState, type Journey} from '../domain/adultIdentityPort';
 import {IdentityFailure, identityFailureCode, type IdentityFailureCode} from '../domain/adultIdentityFailure';
-import {SyntheticCareWorkspace} from './SyntheticCareWorkspace';
+const SyntheticCareWorkspace=React.lazy(()=>import('./SyntheticCareWorkspace').then(m=>({default:m.SyntheticCareWorkspace})));
 
 type Stage = 'entry' | 'confirm' | 'recover' | 'reset' | 'accept' | 'welcome' | 'error';
 type Intent = 'login' | 'signup' | 'recovery';
@@ -241,7 +241,7 @@ export function AdultIdentityJourney({localBuild = false, staging}: {localBuild?
         <label htmlFor="adult-journey">Jornada</label><select id="adult-journey" value={journey} onChange={event => setJourney(event.target.value as Journey)}><option value="FAMILY">Familiar</option><option value="PRO_INFO">Profissional</option></select>
         <button className="adult-primary" disabled={!terms || !privacy} onClick={() => void run('access', () => controller.current!.enter(alias, journey, terms, privacy))}>Continuar</button>
       </fieldset>}
-      {stage === 'welcome' && <><h2>{state.kind === 'FAMILY' ? 'Seu espaço de cuidado' : 'Informações profissionais'}</h2>{staging?<SyntheticCareWorkspace port={get()} canCreate={state.kind==='FAMILY'} onAccessFailure={()=>showFailure(new IdentityFailure('ACCESS_DENIED'))}/>:<p>Este é um espaço de testes. Nenhum perfil infantil está disponível.</p>}{state.kind === 'FAMILY' && <button disabled={busy} className="adult-secondary" onClick={() => void run('access', () => get().readSpace(state.space.space_id!))}>Revalidar espaço</button>}</>}
+      {stage === 'welcome' && <><h2>{state.kind === 'FAMILY' ? 'Seu espaço de cuidado' : 'Informações profissionais'}</h2>{staging?<React.Suspense fallback={<p role="status">Carregando rede de cuidado…</p>}><SyntheticCareWorkspace port={get()} canCreate={state.kind==='FAMILY'} onAccessFailure={()=>showFailure(new IdentityFailure('ACCESS_DENIED'))}/></React.Suspense>:<p>Este é um espaço de testes. Nenhum perfil infantil está disponível.</p>}{state.kind === 'FAMILY' && <button disabled={busy} className="adult-secondary" onClick={() => void run('access', () => get().readSpace(state.space.space_id!))}>Revalidar espaço</button>}</>}
       {stage !== 'entry' && <button disabled={busy} className="adult-secondary adult-exit" onClick={() => void leave()}>{protectedBoundary.current || (port.current !== null && port.current.authenticatedContext() !== 'NONE') ? 'Encerrar sessão' : 'Voltar para entrar'}</button>}
       <p className="adult-footer">Você escolhe o ritmo. O cuidado começa pela escuta.</p>
     </section>
