@@ -11,6 +11,9 @@ type Notice = {title: string; detail: string};
 const titles: Record<Intent, string> = {login: 'Entre no MUNDELO', signup: 'Crie sua conta', recovery: 'Recupere sua senha'};
 
 function failureNotice(code: IdentityFailureCode, operation: Operation): Notice {
+  if (code === 'ACCESS_DENIED') return operation === 'signup'
+    ? {title: 'Cadastro de teste não liberado', detail: 'O cadastro está bloqueado para esta conta neste ambiente. A equipe responsável precisa liberar o teste antes de você continuar.'}
+    : {title: 'Operação não autorizada', detail: 'Esta operação não foi autorizada para a conta de teste. Procure a equipe responsável pelo ambiente para continuar.'};
   if (code === 'INVALID_CREDENTIALS') return {title: 'Não foi possível entrar', detail: 'Confira a conta e a senha e tente novamente.'};
   if (code === 'EMAIL_UNCONFIRMED') return {title: 'Falta confirmar seu e-mail', detail: 'Abra o link de confirmação antes de entrar. Se precisar de um novo link, inicie o cadastro novamente.'};
   if (code === 'RATE_LIMITED') return {title: 'Vamos aguardar um pouco', detail: 'Houve muitas tentativas em pouco tempo. Aguarde alguns minutos antes de tentar novamente.'};
@@ -26,7 +29,7 @@ function failureNotice(code: IdentityFailureCode, operation: Operation): Notice 
     : 'Não foi possível concluir esta etapa';
   return {title, detail: operation === 'logout'
     ? 'Seu acesso permanece bloqueado. Tente encerrar a sessão novamente quando a conexão estiver disponível.'
-    : 'Tente novamente em instantes. Este ambiente de testes pode estar temporariamente indisponível.'};
+    : 'Não conseguimos concluir o pedido. Procure a equipe responsável pelo ambiente se o problema continuar.'};
 }
 
 export function AdultIdentityJourney({localBuild = false, staging}: {localBuild?: boolean; staging?: StagingSettings}) {

@@ -7,6 +7,9 @@ test('provider failures preserve useful categories without propagating raw messa
   const cases = [
     [{code: 'invalid_credentials'}, 'INVALID_CREDENTIALS'],
     [{code: 'email_not_confirmed'}, 'EMAIL_UNCONFIRMED'],
+    [{status: 403, message: 'Cadastro de ensaio indisponível'}, 'ACCESS_DENIED'],
+    [{code: 'signup_disabled'}, 'ACCESS_DENIED'],
+    [{code: 'hook_returned_error', status: 400}, 'OPERATION_FAILED'],
     [{status: 429}, 'RATE_LIMITED'],
     [{status: 503}, 'SERVICE_UNAVAILABLE'],
     [new TypeError('network'), 'SERVICE_UNAVAILABLE'],

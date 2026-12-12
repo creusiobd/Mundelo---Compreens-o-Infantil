@@ -71,6 +71,25 @@ test('signup denied by provider stays recoverable and never reports an expired s
   expect(await page.evaluate(() => [localStorage.length, sessionStorage.length])).toEqual([0, 0]);
 });
 
+test('signup forbidden by the synthetic gate explains required release without suggesting a transient outage', async ({page}) => {
+  const observed = await virtual(page, {auth: route => reply(route, 403, 'hook_returned_error')});
+  await page.goto(origin + '/adult/index.html'); await openSignup(page); await fillSignup(page);
+  await page.getByRole('button', {name: 'Criar conta', exact: true}).click();
+  await expect(page.getByRole('alert')).toContainText('Cadastro de teste não liberado');
+  await expect(page.getByRole('alert')).toContainText('A equipe responsável precisa liberar o teste');
+  await expect(page.getByRole('alert')).toBeFocused();
+  await expect(page.getByRole('alert')).not.toContainText('instantes');
+  await expect(page.locator('body')).not.toContainText('sessão expirou');
+  await expect(page.locator('body')).not.toContainText('Provider detail withheld');
+  await expect(page.getByRole('button', {name: 'Encerrar sessão'})).toHaveCount(0);
+  await expect(page.getByLabel('Senha', {exact: true})).toHaveValue('');
+  await expect(page.getByLabel('Confirmar senha', {exact: true})).toHaveValue('');
+  await page.getByRole('button', {name: 'Voltar para entrar'}).click();
+  await expect(page.getByRole('heading', {name: 'Entre no MUNDELO'})).toBeFocused();
+  expect(observed.calls).toEqual(['/auth/v1/signup']);
+  expect(observed.unexpected).toEqual([]);
+});
+
 test('invalid login credentials can be corrected and retried without logout', async ({page}) => {
   let attempts = 0;
   const observed = await virtual(page, {auth: route => reply(route, 400, ++attempts === 1 ? 'invalid_credentials' : 'email_not_confirmed')});
