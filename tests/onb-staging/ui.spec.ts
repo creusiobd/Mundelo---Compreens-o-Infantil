@@ -5,6 +5,7 @@ import AxeBuilder from '@axe-core/playwright';
 const origin = 'https://mundelo-fixture.onrender.com';
 const api = 'https://qopxjinlcravchuignuk.supabase.co';
 const fixturePassword = 'private-synthetic-fixture-value';
+const careChild='10000000-0000-4000-8000-000000000001',careSubject='20000000-0000-4000-8000-000000000001',careInvite='30000000-0000-4000-8000-000000000001';
 
 async function virtual(page: Page, options: {host?: string; auth?: (route: Route) => Promise<void>} = {}) {
   const unexpected: string[] = [], calls: string[] = [];
@@ -199,3 +200,72 @@ for (const width of [320, 768, 1440]) {
     expect(observed.unexpected).toEqual([]);
   });
 }
+
+
+async function enterCare(page:Page, professional:boolean, care:(action:string,payload:Record<string,unknown>)=>unknown){
+ const email=professional?'adulto-p@example.invalid':'adulto-a@example.invalid';
+ const observed=await virtual(page,{auth:async route=>{
+  const request=route.request(),pathname=new URL(request.url()).pathname,body=request.postDataJSON();
+  let result:unknown;
+  if(pathname==='/auth/v1/token')result={access_token:'fixture-token',refresh_token:'fixture-refresh',token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,user:{id:careSubject,email,email_confirmed_at:new Date().toISOString(),app_metadata:{provider:'email'},user_metadata:{}}};
+  else if(pathname.endsWith('/onb_lab_accept'))result=true;
+  else if(pathname.endsWith('/onb_lab_bootstrap'))result={journey:professional?'PRO_INFO':'FAMILY',space_id:professional?null:careChild};
+  else if(pathname.endsWith('/onb_lab_read_space'))result={space_id:careChild,empty:true};
+  else if(pathname.endsWith('/onb_lab_care'))result=care(body.p_action,body.p_payload);
+  else throw Error('unexpected fixture request '+pathname);
+  await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(result)});
+ }});
+ await page.goto(origin+'/adult/index.html');
+ await page.getByLabel('Conta de teste').selectOption(email);
+ await page.getByLabel('Senha',{exact:true}).fill(fixturePassword);
+ await page.getByRole('button',{name:'Entrar',exact:true}).click();
+ await page.getByLabel('Aceito os termos de ensaio').check();
+ await page.getByLabel('Aceito a privacidade de ensaio').check();
+ await page.getByLabel('Jornada',{exact:true}).selectOption(professional?'PRO_INFO':'FAMILY');
+ await page.getByRole('button',{name:'Continuar',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Crianças e rede de cuidado'})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Atualizar rede de cuidado'})).toBeEnabled();
+ return observed;
+}
+
+test('family creates a child, invites a psychologist and cancels a pending invitation',async({page})=>{
+ let created=false,pending=false;
+ const observed=await enterCare(page,false,(action,payload)=>{
+  if(action==='snapshot')return {children:created?[{id:careChild,alias:'Criança de teste 1',ageMonths:24,myRole:'LEGAL_GUARDIAN',links:[{subjectId:careSubject,alias:'Adulto Teste A',role:'LEGAL_GUARDIAN',specialty:null}],pending:pending?[{id:careInvite,targetEmail:'adulto-p@example.invalid',role:'PROFESSIONAL'}]:[]}]:[],invitations:[]};
+  if(action==='create_child'){expect(payload).toEqual({alias:'Criança de teste 1',ageMonths:24});created=true;}
+  else if(action==='invite'){expect(payload).toEqual({childId:careChild,targetEmail:'adulto-p@example.invalid',role:'PROFESSIONAL',specialty:'PSYCHOLOGIST'});pending=true;}
+  else if(action==='cancel_invite'){expect(payload.invitationId).toBe(careInvite);pending=false;}
+  else throw Error('unexpected care mutation');
+  return {ok:true};
+ });
+ await page.getByRole('button',{name:'Adicionar criança',exact:true}).click();
+ const child=page.getByRole('article',{name:'Criança de teste 1'});
+ await expect(child).toBeVisible();
+ await expect(child.getByRole('button',{name:/Revogar vínculo de Adulto Teste A/})).toBeDisabled();
+ await child.getByLabel('Conta convidada').selectOption('adulto-p@example.invalid');
+ await child.getByLabel('Especialidade de teste').selectOption('PSYCHOLOGIST');
+ await child.getByRole('button',{name:'Criar convite',exact:true}).click();
+ await expect(child).toContainText('Convite pendente para adulto-p@example.invalid');
+ await child.getByRole('button',{name:'Cancelar convite',exact:true}).click();
+ await expect(child).not.toContainText('Convite pendente');
+ expect(observed.unexpected).toEqual([]);
+});
+
+for(const width of [320,1440])test('psychologist accepts invitation and loses visible child after revalidation at '+width,async({page})=>{
+ await page.setViewportSize({width,height:900});
+ let accepted=false,revoked=false;
+ await enterCare(page,true,(action,payload)=>{
+  if(action==='accept_invite'){expect(payload.invitationId).toBe(careInvite);accepted=true;return {ok:true};}
+  if(action!=='snapshot')throw Error('unexpected professional mutation');
+  return {children:accepted&&!revoked?[{id:careChild,alias:'Criança de teste 1',ageMonths:24,myRole:'PROFESSIONAL',links:[{subjectId:careSubject,alias:'Adulto Teste P',role:'PROFESSIONAL',specialty:'PSYCHOLOGIST'}],pending:[]}]:[],invitations:accepted?[]:[{id:careInvite,childAlias:'Criança de teste 1',role:'PROFESSIONAL',specialty:'PSYCHOLOGIST',inviterAlias:'Adulto Teste A'}]};
+ });
+ await expect(page.getByRole('button',{name:'Adicionar criança',exact:true})).toHaveCount(0);
+ await page.getByRole('button',{name:'Aceitar convite para Criança de teste 1'}).click();
+ await expect(page.getByRole('article',{name:'Criança de teste 1'})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Criar convite',exact:true})).toHaveCount(0);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ expect((await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']).analyze()).violations).toEqual([]);
+ revoked=true;
+ await page.getByRole('button',{name:'Atualizar rede de cuidado'}).click();
+ await expect(page.getByRole('article',{name:'Criança de teste 1'})).toHaveCount(0);
+});

@@ -87,6 +87,7 @@ jobs:
           [[ "${ONB_STAGING_DB_PORT:-}" =~ ^[0-9]+$ ]] || exit 1
           [[ "$DB_URL" =~ ^postgresql://[^@]+@127\.0\.0\.1:${ONB_STAGING_DB_PORT}/postgres$ ]] || exit 1
           psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f deploy/staging/supabase/migrations/20261201103525_onb_staging_synthetic_gate.sql >/dev/null
+          psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f deploy/staging/supabase/migrations/20261212005810_synthetic_care_workspace.sql >/dev/null
       - name: Install Chromium
         run: npx --no-install playwright install --with-deps chromium
       - name: Run pinned local security advisors

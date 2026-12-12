@@ -219,6 +219,14 @@ a {
 .adult-exit {
   margin-top:1.5rem
 }
+.adult-shell-care {max-width:1240px;grid-template-columns:260px minmax(0,1fr);align-items:start}
+.adult-shell-care .adult-intro {align-self:start}
+.adult-shell-care .adult-tagline {font-size:2rem}
+.care-item {padding:1.2rem;margin:1.4rem 0;border:1px solid #a6beb5;border-radius:1rem;background:#f8faf6}
+.care-item h3 {margin-top:0;overflow-wrap:anywhere}
+.care-item li {margin:1rem 0;overflow-wrap:anywhere}
+.care-item ul {padding-left:1.3rem}
+.care-workspace form {margin:1.5rem 0}
 .adult-check {
   display:flex;
   gap:.7rem;

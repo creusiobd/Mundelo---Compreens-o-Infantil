@@ -3,6 +3,7 @@ import {SupabaseAdultIdentityAdapter} from '../infrastructure/supabaseAdultIdent
 import {stagingPassword, type StagingSettings} from '../domain/adultStagingConfig';
 import {AdultSessionController, localCredentialsAllowed, type AdultState, type Journey} from '../domain/adultIdentityPort';
 import {IdentityFailure, identityFailureCode, type IdentityFailureCode} from '../domain/adultIdentityFailure';
+const SyntheticCareWorkspace=React.lazy(()=>import('./SyntheticCareWorkspace').then(m=>({default:m.SyntheticCareWorkspace})));
 
 type Stage = 'entry' | 'confirm' | 'recover' | 'reset' | 'accept' | 'welcome' | 'error';
 type Intent = 'login' | 'signup' | 'recovery';
@@ -181,7 +182,7 @@ export function AdultIdentityJourney({localBuild = false, staging}: {localBuild?
   const title = stage === 'entry' ? titles[intent] : ({confirm: 'Confira seu e-mail', recover: 'Confira seu e-mail', reset: 'Crie uma nova senha', accept: 'Antes de continuar', welcome: 'Tudo pronto para começar', error: notice?.title ?? 'Vamos tentar novamente'})[stage];
   const status = busy ? 'Processando…' : stage === 'entry' ? titles[intent] : ({confirm: 'Confirmação pendente', recover: 'Recuperação pendente', reset: 'Redefinir senha', accept: 'Aceites necessários', welcome: 'Acolhimento adulto', error: notice?.title ?? 'Operação indisponível'})[stage];
 
-  return <main className="adult-shell">
+  return <main className={stage==='welcome'&&staging?'adult-shell adult-shell-care':'adult-shell'}>
     <section className="adult-intro" aria-label="Sobre o MUNDELO">
       <a className="adult-brand" href="/adult/index.html" aria-label="MUNDELO, início"><svg aria-hidden="true" width="40" height="40" viewBox="0 0 28 28" fill="none"><rect width="28" height="28" rx="8" fill="#133E43"/><path d="M5.5 15.2C5.5 9.8 9.4 5.5 14 5.5C18.6 5.5 22.5 9.8 22.5 15.2M6.8 16.5C6.8 19.9 9.7 22.5 13.3 22.5C16.2 22.5 18.6 20.6 19.4 17.8" stroke="#80C5B5" strokeWidth="1.85" strokeLinecap="round"/><path d="M21.2 14.5C21.2 18.4 18.2 21.5 14.4 21.5C11.5 21.5 9.1 19.7 8.4 17.1" stroke="#F1CA91" strokeWidth="1.85" strokeLinecap="round"/><circle cx="14" cy="13.2" r="2.6" fill="#F1CA91"/></svg>MUNDELO</a>
       <p className="adult-tagline">Compreender é o<br />primeiro cuidado.</p>
@@ -204,7 +205,7 @@ export function AdultIdentityJourney({localBuild = false, staging}: {localBuild?
           <select id="adult-identity" value={email} onChange={event => setEmail(event.target.value)} aria-describedby="adult-fixture-help">
             {['a', 'b', 'p'].map(id => <option key={id}>adulto-{id}@example.invalid</option>)}
           </select>
-          <p id="adult-fixture-help" className="adult-hint">Use uma das contas fictícias disponíveis. O cadastro infantil ainda não está disponível.</p>
+          <p id="adult-fixture-help" className="adult-hint">Use uma das contas fictícias disponíveis. Crianças e vínculos neste ambiente são exclusivamente fictícios.</p>
           {intent !== 'recovery' && <>
             <label htmlFor="adult-password">Senha</label>
             <div className="adult-password"><input id="adult-password" ref={passwordInput} type={showPassword ? 'text' : 'password'} autoComplete="off" maxLength={128} value={password} onChange={event => {setPassword(event.target.value); setFieldError('');}} aria-invalid={!!fieldError} aria-describedby={fieldError ? 'adult-field-error' : intent === 'signup' ? 'adult-password-help' : undefined} />
@@ -240,7 +241,7 @@ export function AdultIdentityJourney({localBuild = false, staging}: {localBuild?
         <label htmlFor="adult-journey">Jornada</label><select id="adult-journey" value={journey} onChange={event => setJourney(event.target.value as Journey)}><option value="FAMILY">Familiar</option><option value="PRO_INFO">Profissional</option></select>
         <button className="adult-primary" disabled={!terms || !privacy} onClick={() => void run('access', () => controller.current!.enter(alias, journey, terms, privacy))}>Continuar</button>
       </fieldset>}
-      {stage === 'welcome' && <><h2>{state.kind === 'FAMILY' ? 'Seu espaço de cuidado' : 'Informações profissionais'}</h2><p>Este é um espaço de testes. Nenhum perfil infantil está disponível.</p>{state.kind === 'FAMILY' && <button disabled={busy} className="adult-secondary" onClick={() => void run('access', () => get().readSpace(state.space.space_id!))}>Revalidar espaço</button>}</>}
+      {stage === 'welcome' && <><h2>{state.kind === 'FAMILY' ? 'Seu espaço de cuidado' : 'Informações profissionais'}</h2>{staging?<React.Suspense fallback={<p role="status">Carregando rede de cuidado…</p>}><SyntheticCareWorkspace port={get()} canCreate={state.kind==='FAMILY'} onAccessFailure={()=>showFailure(new IdentityFailure('ACCESS_DENIED'))}/></React.Suspense>:<p>Este é um espaço de testes. Nenhum perfil infantil está disponível.</p>}{state.kind === 'FAMILY' && <button disabled={busy} className="adult-secondary" onClick={() => void run('access', () => get().readSpace(state.space.space_id!))}>Revalidar espaço</button>}</>}
       {stage !== 'entry' && <button disabled={busy} className="adult-secondary adult-exit" onClick={() => void leave()}>{protectedBoundary.current || (port.current !== null && port.current.authenticatedContext() !== 'NONE') ? 'Encerrar sessão' : 'Voltar para entrar'}</button>}
       <p className="adult-footer">Você escolhe o ritmo. O cuidado começa pela escuta.</p>
     </section>

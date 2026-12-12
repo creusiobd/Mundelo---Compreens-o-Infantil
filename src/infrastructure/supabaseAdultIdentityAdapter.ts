@@ -1,5 +1,6 @@
 // Synthetic adult identity: local lab/build or explicitly configured HTTPS staging.
 import {PkceLabStorage,SDK_KEY,type PendingFlow} from './pkceLabStorage';
+import {type CareAction} from '../domain/syntheticCare';
 import {IdentityFailure,identityFailureCode} from '../domain/adultIdentityFailure';
 import {stagingSettings,stagingAllowed,stagingPassword,stagingCallbackCode,type StagingSettings} from '../domain/adultStagingConfig';
 import {localBuiltAllowed,publicClientKey} from '../domain/adultLocalConfig';
@@ -124,6 +125,12 @@ export class SupabaseAdultIdentityAdapter implements AdultIdentityPort {
   this.protected();this.phase='UNCERTAIN';
   const {data,error}=await this.client.rpc('onb_lab_revoke_current');
   if(error||data!==true)throw unavailable();
+ });}
+ async care(action:CareAction,payload:Record<string,unknown>={}){return this.run(async()=>{
+  this.protected();
+  const {data,error}=await this.client.rpc('onb_lab_care',{p_action:action,p_payload:payload});
+  if(error)throw error;
+  this.protected();return data;
  });}
  async signOut(){return this.run(async()=>{
   this.phase='UNCERTAIN';this.expires=0;this.continuity?.clear();this.pendingEmail=null;
