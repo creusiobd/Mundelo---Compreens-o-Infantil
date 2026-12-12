@@ -64,7 +64,7 @@ export function AdultIdentityJourney({localBuild = false, staging}: {localBuild?
       setStage('error');
     } else {
       port.current?.cancelPending();
-      port.current = null; controller.current = null;
+      controller.current = null;
       setState({kind: 'SIGNED_OUT'}); setStage('entry');
     }
   }
@@ -77,6 +77,8 @@ export function AdultIdentityJourney({localBuild = false, staging}: {localBuild?
         publicKey: staging?.publicKey ?? import.meta.env.VITE_ONB_LAB_PUBLIC_KEY,
         continuity: true, localBuild, staging,
       });
+    }
+    if (!controller.current) {
       controller.current = new AdultSessionController(port.current, next => {
         latestState.current = next;
         setState(next);
@@ -165,7 +167,7 @@ export function AdultIdentityJourney({localBuild = false, staging}: {localBuild?
       }
       if (get().authenticatedContext() !== 'NONE') await get().signOut();
       else get().cancelPending();
-      port.current = null; controller.current = null;
+      controller.current = null;
       setCallback(''); setNewPassword(''); setNotice(null); setFieldError('');
       setState({kind: 'SIGNED_OUT'}); setStage('entry'); setIntent('login');
       setTerms(false); setPrivacy(false);
