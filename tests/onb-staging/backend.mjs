@@ -55,7 +55,10 @@ async function account(slot){
  ok(out.status>=200&&out.status<300,'confirmation session discarded '+slot);
  const login=await request('/auth/v1/token?grant_type=password',{email,password});
  ok(login.status===200&&!!login.data?.access_token,'confirmed password login '+slot);
- return {token:login.data.access_token};
+ return {token:login.data.access_token,loginAgain:async()=>{
+  const fresh=await request('/auth/v1/token?grant_type=password',{email,password});
+  ok(fresh.status===200&&!!fresh.data?.access_token,'fresh password session '+slot);return fresh.data.access_token;
+ }};
 }
 const a=await account('A'),b=await account('B'),p=await account('P');
 ok(denied(await rpc('bootstrap',{p_alias:'Adulto Teste A',p_journey:'FAMILY'},a.token)),'explicit acceptance still required');
@@ -79,6 +82,7 @@ ok(denied(await care('create_child',{alias:'Criança de teste 1',ageMonths:72},a
 ok((await care('create_child',{alias:'Criança de teste 1',ageMonths:24},a.token)).data?.ok===true,'guardian creates persistent synthetic child');
 let ca=await snapshot(a.token);const child=ca.children[0].id;
 ok(ca.children.length===1&&ca.children[0].myRole==='LEGAL_GUARDIAN','creator has explicit synthetic guardian link');
+ok((await snapshot(await a.loginAgain())).children[0]?.id===child,'created child persists across a new password session');
 ok((await snapshot(b.token)).children.length===0&&(await snapshot(p.token)).children.length===0,'unlinked family and professional see no child');
 ok(denied(await care('invite',{childId:child,targetEmail:'adulto-p@example.invalid',role:'PROFESSIONAL',specialty:'PSYCHOLOGIST'},b.token)),'unlinked family cannot invite to another child');
 ok((await care('invite',{childId:child,targetEmail:'adulto-p@example.invalid',role:'PROFESSIONAL',specialty:'PSYCHOLOGIST'},a.token)).data?.ok===true,'guardian invites psychologist');
@@ -108,6 +112,11 @@ ok((await care('invite',{childId:child,targetEmail:'adulto-p@example.invalid',ro
 pi=(await snapshot(p.token)).invitations[0].id;
 ok((await care('cancel_invite',{childId:child,invitationId:pi},a.token)).data?.ok===true,'pending invitation cancelled');
 ok(denied(await care('accept_invite',{invitationId:pi},p.token)),'cancelled invitation cannot grant access');
+ok((await care('invite',{childId:child,targetEmail:'adulto-p@example.invalid',role:'PROFESSIONAL',specialty:'PSYCHOLOGIST'},a.token)).data?.ok===true,'invitation created for expiry check');
+pi=(await snapshot(p.token)).invitations[0].id;
+sql("update onb_lab.care_invites set expires_at=now()-interval '1 second' where id='"+pi+"'::uuid");
+ok(denied(await care('accept_invite',{invitationId:pi},p.token)),'expired invitation grants no access');
+ok((await snapshot(p.token)).invitations.length===0,'expired invitation absent from recipient snapshot');
 ok(sql("select bool_and(not has_table_privilege('authenticated',format('%I.%I',schemaname,tablename),'SELECT'))::text from pg_tables where schemaname='onb_lab' and tablename in ('children','child_links','care_invites')")==='true','care tables cannot be read directly');
 sql("update onb_lab.allowed_identities set enabled=false where email='adulto-a@example.invalid'");
 ok(denied(await care('snapshot',{},a.token)),'deactivated identity cannot read care workspace with live JWT');
