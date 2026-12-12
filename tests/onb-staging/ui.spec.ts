@@ -20,7 +20,7 @@ async function virtual(page: Page, options: {host?: string; auth?: (route: Route
   });
   return {unexpected, calls};
 }
-const reply = (route: Route, status: number, code?: string) => route.fulfill({status, contentType: 'application/json', headers: {'X-Supabase-Api-Version': '2024-01-01'}, body: JSON.stringify(code ? {code, msg: 'Provider detail withheld by UI'} : {})});
+const reply = (route: Route, status: number, code?: string) => route.fulfill({status, contentType: 'application/json', headers: {'X-Supabase-Api-Version': '2024-01-01', 'Access-Control-Expose-Headers': 'X-Supabase-Api-Version'}, body: JSON.stringify(code ? {code, msg: 'Provider detail withheld by UI'} : {})});
 async function openSignup(page: Page) {
   await page.getByRole('button', {name: 'Criar conta', exact: true}).click();
   await expect(page.getByRole('heading', {name: 'Crie sua conta', exact: true})).toBeFocused();
